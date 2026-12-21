@@ -41,7 +41,7 @@ jobs:
           ./gradlew --no-daemon assembleDebug assembleRelease bundleRelease
           mkdir -p ../dist
           cp app/build/outputs/apk/debug/app-debug.apk ../dist/MaccaEKG-uji-coba.apk
-          cp app/build/outputs/apk/release/*.apk ../dist/ || true
+          if [ -n "$ANDROID_KEYSTORE_PATH" ]; then cp app/build/outputs/apk/release/app-release.apk ../dist/MaccaEKG-rilis.apk; fi
           cp app/build/outputs/bundle/release/app-release.aab ../dist/MaccaEKG-playstore.aab
       - uses: actions/upload-artifact@v4
         with:
