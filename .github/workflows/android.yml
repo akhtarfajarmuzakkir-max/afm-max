@@ -47,8 +47,14 @@ jobs:
         with:
           name: macca-ekg-android
           path: dist/
-      - name: Rilis (saat tag v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Terbitkan rilis unduhan
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0.{0}', github.run_number) }}
+          name: Macca EKG ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('1.0.{0}', github.run_number) }}
+          make_latest: true
+          body: |
+            Unduh **MaccaEKG-uji-coba.apk** lalu buka di ponsel Android untuk memasang (izinkan "pasang dari sumber tidak dikenal").
+            File .aab untuk diunggah ke Google Play Console.
           files: dist/*
