@@ -104,6 +104,18 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;bo
 .vit div.chg{border-color:var(--acc)}
 .vit small{display:block;color:var(--mut);font-size:13px}.vit b{font-size:20px;line-height:1.2}
 .stx{font-size:17px}
+.tutbar,.tbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tutor{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:12px 14px}
+.tutor .th{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.tutor .tag{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:1px 9px;color:var(--mut);background:var(--card)}
+.tlog{display:flex;flex-direction:column;gap:8px;max-height:380px;overflow:auto}
+.tlog .m{white-space:pre-wrap;padding:8px 12px;border-radius:10px;max-width:92%;font-size:15px}
+.tlog .a{background:var(--card);border:1px solid var(--line);align-self:flex-start}
+.tlog .u{background:var(--band);color:#fff;align-self:flex-end}
+.tin textarea{display:block;width:100%;box-sizing:border-box;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--ink);margin:10px 0 0;resize:vertical}
+.tin textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.tin .tbtn{margin-top:8px}.tnote{margin:8px 0 0}
+details.ans{margin:12px 0}details.ans summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;color:var(--acc)}
 #klist button{padding:12px 14px}
 #rlist button{min-height:36px;padding:6px 12px;font-size:15px}
 ol.path{padding-left:20px}ol.path li{margin-bottom:10px}
@@ -470,7 +482,7 @@ const dl=rows=>`<dl class="m">${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v
 function Quiz(p,box,cfg){
   box.innerHTML=`<div class="card"><div class="qhead"><h2>${esc(cfg.q)}</h2><span>${esc(cfg.meta)}</span></div>
    <div class="scroll"><div class="strip ${cfg.cls||''}" id="${p}strip"></div></div><p class="cal" id="${p}cal"></p>
-   <div class="opts" id="${p}opts"></div><div class="fb" id="${p}fb" hidden></div></div>
+   <div class="opts" id="${p}opts"></div><div class="tutbar" id="${p}tb"><button data-hint>Minta petunjuk tutor</button></div><div id="${p}hint"></div><div class="fb" id="${p}fb" hidden></div></div>
    <aside class="card"><h3>Progres ${esc(cfg.label)}</h3><div class="kpis">
     <div><div class="big" id="${p}acc">–</div><small>akurasi</small></div><div><div class="big" id="${p}time">–</div><small>rata-rata detik per soal</small></div>
     <div><div class="big" id="${p}n">0</div><small>soal dikerjakan</small></div><div><div class="big" id="${p}streak">0</div><small>benar berturut-turut (terbaik <span id="${p}best">0</span>)</small></div></div>
@@ -488,21 +500,28 @@ function Quiz(p,box,cfg){
     const others=L.filter(x=>x.id!==id).sort(()=>Math.random()-0.5).slice(0,3).map(x=>x.id);
     Q={id,s,opts:[id,...others].sort(()=>Math.random()-0.5),t0:performance.now(),done:false};
     el('strip').innerHTML=cfg.render(s);caliper(el('strip'),el('cal'));
-    el('opts').innerHTML=Q.opts.map((o,i)=>`<button data-o="${o}"><kbd>${i+1}</kbd>${esc(by[o].n)}</button>`).join('');el('fb').hidden=true}
+    el('opts').innerHTML=Q.opts.map((o,i)=>`<button data-o="${o}"><kbd>${i+1}</kbd>${esc(by[o].n)}</button>`).join('');el('fb').hidden=true;el('tb').hidden=false;el('hint').innerHTML=''}
   function answer(o){if(!Q||Q.done)return;Q.done=true;const ok=o===Q.id,sec=(performance.now()-Q.t0)/1000;
     const a=st.s[Q.id]||(st.s[Q.id]={n:0,c:0});a.n++;if(ok)a.c++;st.n++;if(ok)st.c++;st.time+=Math.min(sec,180);
     st.streak=ok?st.streak+1:0;st.best=Math.max(st.best,st.streak);save();
-    for(const b of el('opts').querySelectorAll('button')){if(b.dataset.o===Q.id)b.classList.add('right');else if(b.dataset.o===o)b.classList.add('wrong');b.disabled=true}
-    const R=by[Q.id];
-    el('fb').innerHTML=`<p class="verdict ${ok?'ok':'no'}">${ok?'Tepat':'Belum tepat'} · ${sec.toFixed(1)} detik</p><p>${ok?'':'Jawaban yang benar: '}<b>${esc(R.n)}</b></p>
-     ${dl(cfg.meas(Q.s))}${info(R)}<button class="pri" data-next>Soal berikutnya (Enter)</button>`;
-    el('fb').hidden=false;el('fb').querySelector('[data-next]').focus({preventScroll:true});stats()}
+    Q.pick=o;el('tb').hidden=true;el('hint').innerHTML='';
+    for(const b of el('opts').querySelectorAll('button')){if(ok&&b.dataset.o===Q.id)b.classList.add('right');else if(b.dataset.o===o)b.classList.add('wrong');b.disabled=true}
+    const R=by[Q.id],tut=`<div class="tbtn"><button data-tut${ok?'':' class="pri"'}>Diskusikan dengan Tutor Macca</button></div><div class="tuthost"></div>`;
+    el('fb').innerHTML=ok?`<p class="verdict ok">Tepat · ${sec.toFixed(1)} detik</p><p><b>${esc(R.n)}</b></p>${dl(cfg.meas(Q.s))}${info(R)}${tut}<button class="pri" data-next>Soal berikutnya (Enter)</button>`
+     :`<p class="verdict no">Belum tepat · ${sec.toFixed(1)} detik</p><p>Sebelum melihat jawaban, uji penalaran Anda bersama tutor: mengapa pilihan itu, dan apa yang tidak cocok?</p>${tut}
+     <details class="ans"><summary>Lihat jawaban dan penjelasan</summary><p>Jawaban yang benar: <b>${esc(R.n)}</b></p>${dl(cfg.meas(Q.s))}${info(R)}</details><button data-next>Soal berikutnya (Enter)</button>`;
+    el('fb').querySelector('details')?.addEventListener('toggle',reveal);
+    el('fb').hidden=false;el('fb').querySelector(ok?'[data-next]':'[data-tut]').focus({preventScroll:true});stats()}
+  function reveal(){for(const b of el('opts').querySelectorAll('button'))if(b.dataset.o===Q.id)b.classList.add('right')}
+  function tctx(mode){return{mode,truth:by[Q.id],chosen:Q.pick?by[Q.pick]:null,meas:cfg.meas(Q.s),is12:cfg.cls==='wide'}}
   function stats(){el('acc').textContent=st.n?Math.round(100*st.c/st.n)+'%':'–';el('time').textContent=st.n?(st.time/st.n).toFixed(1):'–';
     el('n').textContent=st.n;el('streak').textContent=st.streak;el('best').textContent=st.best;
     el('mastery').innerHTML=L.map(x=>{const a=st.s[x.id]||{n:0,c:0},pc=a.n?Math.round(100*a.c/a.n):0;
      return `<div class="bar"><div class="t"><div class="f ${pc>=80&&a.n>=3?'hi':''}" style="width:${pc}%"></div><div class="l">${esc(x.n)}</div></div><div class="n">${a.n?pc+'%':'–'}</div></div>`}).join('')}
   el('opts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(b.dataset.o)});
-  el('fb').addEventListener('click',e=>{if(e.target.closest('[data-next]'))next()});
+  el('fb').addEventListener('click',e=>{if(e.target.closest('[data-next]'))next();else if(e.target.closest('[data-tut]')){const f=el('fb');f.querySelector('.tbtn').remove();
+    Tutor(f.querySelector('.tuthost'),tctx(Q.pick===Q.id?'right':'wrong'),()=>{const d=f.querySelector('details');if(d)d.open=true})}});
+  el('tb').addEventListener('click',e=>{if(e.target.closest('[data-hint]')&&Q&&!Q.done){el('tb').hidden=true;Tutor(el('hint'),tctx('hint'))}});
   let armed=0;el('reset').addEventListener('click',e=>{const b=e.currentTarget;if(!armed){armed=1;b.textContent='Yakin? Klik lagi untuk menghapus';setTimeout(()=>{armed=0;b.textContent='Hapus progres'},4000);return}
     st=blank();save();stats();armed=0;b.textContent='Hapus progres'});
   next();stats();
@@ -680,16 +699,19 @@ function kRender(){
     if(K.ecg)h+=`<div class="scroll"><div class="strip ${K.ecg[0]==='12'?'wide':''}">${ecgHTML(K.ecg)}</div></div><p class="cal"></p>`;
     h+=`<h3>${esc(st.q)}</h3><div class="opts col">${st.o.map((o,i)=>{let c='';if(K.ans!==null){if(o.s===2)c='right';else if(i===K.ans)c=o.s?'mid':'wrong'}
       return `<button data-ko="${i}" class="${c}" ${K.ans!==null?'disabled':''}><kbd>${i+1}</kbd>${esc(o.t)}</button>`}).join('')}</div>`;
-    if(K.ans!==null){const o=st.o[K.ans];h+=`<div class="fb"><p class="verdict ${o.s===2?'ok':'no'}">${['Keliru','Kurang optimal','Tepat'][o.s]}</p><p>${esc(o.fb)}</p><button class="pri" data-kgo>Lanjut</button></div>`}}
+    if(K.ans!==null){const o=st.o[K.ans];h+=`<div class="fb"><p class="verdict ${o.s===2?'ok':'no'}">${['Keliru','Kurang optimal','Tepat'][o.s]}</p><p>${esc(o.fb)}</p><div class="tbtn"><button data-ktut>Diskusikan dengan Tutor Macca</button></div><div class="tuthost"></div><button class="pri" data-kgo>Lanjut</button></div>`}}
   box.innerHTML=h;const s=box.querySelector('.strip');if(s)caliper(s,box.querySelector('.cal'));snap();
 }
+function kCtx(){const C=byK[K.id],st=C.stages[K.si],o=st.o[K.ans],best=st.o.reduce((a,b)=>b.s>a.s?b:a),e=K.ecg,L=e?(e[0]==='12'?byId12:byId1):null,S=e?(e[0]==='12'?build12(e[1],e[2]):build1(e[1],e[2])):null;
+  return{mode:'kasus',truth:L?L[e[1]]:null,meas:S?(e[0]==='12'?meas12(S):meas1(S)):null,choice:o.t,best:best.t,bestFb:best.fb,
+   extra:`Kasus: ${C.t}\n${C.ring}\nTahap ${K.si+1}: ${st.txt}\nTanda vital: ${Object.entries(K.vit).map(([k,v])=>k+' '+v).join(', ')}\nPertanyaan: ${st.q}\nPilihan dan umpan balik tervalidasi:\n${st.o.map(x=>`- ${x.t} [${['keliru','kurang optimal','tepat'][x.s]}]: ${x.fb}`).join('\n')}\nPilihan peserta: ${o.t}\nPelajaran kunci kasus: ${C.learn.join(' ')}`}}
 function kAnswer(i){const st=byK[K.id].stages[K.si],o=st.o[i];if(K.ans!==null)return;K.ans=i;K.path.push({t:o.t,s:o.s,fb:o.fb});K.prev={...K.vit};if(o.vit)Object.assign(K.vit,o.vit);kRender()}
 function kGo(){const C=byK[K.id],o=C.stages[K.si].o[K.ans];K.si=o.next??K.si+1;K.ans=null;
   if(K.si>=C.stages.length){K.done=true;const sc=Math.round(100*K.path.reduce((a,p)=>a+p.s,0)/(2*K.path.length)),b=kst[K.id]||{best:0,n:0};b.best=Math.max(b.best,sc);b.n++;kst[K.id]=b;try{localStorage.setItem(KKEY,JSON.stringify(kst))}catch(e){}kList();K.prev={...K.vit};kRender()}
   else kEnter()}
 $('#klist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)kStart(b.dataset.k)});
 $('#kdetail').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.ko!==undefined)kAnswer(+t.dataset.ko);else if('kgo' in t.dataset)kGo();else if('kr' in t.dataset)kStart(K.id);
+  if(t.dataset.ko!==undefined)kAnswer(+t.dataset.ko);else if('ktut' in t.dataset){const f=t.closest('.fb');t.parentNode.remove();Tutor(f.querySelector('.tuthost'),kCtx())}else if('kgo' in t.dataset)kGo();else if('kr' in t.dataset)kStart(K.id);
   else if('knext' in t.dataset){const i=CASES.findIndex(c=>c.id===K.id);kStart(CASES[(i+1)%CASES.length].id)}});
 
 /* ================= side-by-side differentials ================= */
@@ -720,11 +742,13 @@ function bRender(){const P=PAIRS[B.pi],X=nm(P.a),Y=nm(P.b);
   h+=`<div class="opts">${[0,1].map(i=>{let c='';if(B.ans!==null){if(i===B.tgt)c='right';else if(i===B.ans)c='wrong'}return `<button data-b="${i}" class="${c}" ${B.ans!==null?'disabled':''}><kbd>${'AB'[i]}</kbd>EKG ${'AB'[i]}</button>`}).join('')}</div>`;
   if(B.ans!==null)h+=`<div class="fb"><p class="verdict ${B.ans===B.tgt?'ok':'no'}">${B.ans===B.tgt?'Tepat':'Belum tepat'}</p><h3>Pembeda utama</h3>
    <div class="scroll"><table><thead><tr><th>Fitur</th><th>${esc(X)}</th><th>${esc(Y)}</th></tr></thead><tbody>${P.f.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+   <div class="tbtn" style="margin-top:14px"><button data-btut>Diskusikan dengan Tutor Macca</button></div><div class="tuthost"></div>
    <button class="pri" data-bn style="margin-top:14px">Pasangan berikutnya (Enter)</button></div>`;
   $('#bbox').innerHTML=h;$('#bscore').textContent=bst.n?`${bst.c} dari ${bst.n} benar (${Math.round(100*bst.c/bst.n)}%)`:'Belum ada jawaban';
   $('#bbox').querySelectorAll('.strip').forEach(s=>caliper(s,s.parentNode.nextElementSibling))}
 function bAnswer(i){if(B.ans!==null)return;B.ans=i;bst.n++;if(i===B.tgt)bst.c++;try{localStorage.setItem(BKEY,JSON.stringify(bst))}catch(e){}bRender()}
-$('#bbox').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.b!==undefined)bAnswer(+t.dataset.b);else if('bn' in t.dataset)bNew()});
+$('#bbox').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.b!==undefined)bAnswer(+t.dataset.b);else if('btut' in t.dataset){const P=PAIRS[B.pi],e=B.L[B.tgt],o=B.L[1-B.tgt],L=e[0]==='12'?byId12:byId1,ok=B.ans===B.tgt;t.parentNode.remove();
+    Tutor($('#bbox .tuthost'),{mode:ok?'right':'wrong',truth:L[e[1]],chosen:ok?L[e[1]]:L[o[1]],pair:P,meas:null,extra:`Latihan diagnosis banding: dua EKG ditampilkan berdampingan (EKG ${'AB'[B.tgt]} = ${nm(e)}, EKG ${'AB'[1-B.tgt]} = ${nm(o)}). Peserta diminta memilih EKG yang menunjukkan ${nm(e)} dan memilih EKG ${'AB'[B.ans]}.`})}else if('bn' in t.dataset)bNew()});
 $('#psel').addEventListener('change',bNew);
 
 /* ================= shared storage (db) ================= */
@@ -865,10 +889,67 @@ const SKDI=[
 $('#skdi').innerHTML=SKDI.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
 
 async function initShared(){const use=window.claude?.use;if(!use)return;
+  use('sample').then(s=>{SAMPLE=s}).catch(()=>{});
   try{DB=await use('db')}catch(e){DB=null}try{USER=await use('user')}catch(e){USER=null}
   if(USER){try{UID=await USER.id()}catch(e){}try{OWNER=!!(await USER.isOwner())||!!(await USER.canEdit())}catch(e){}}
   if(DB&&UID){tLoad();rLoad()}else{tHome()}
   if(OWNER&&DB){dash();cvi()}}
+/* ================= Tutor Macca (Sokratik) ================= */
+let SAMPLE=null;
+const TUT_RULES=`Anda adalah Tutor Macca, tutor membaca EKG bergaya Sokratik di aplikasi pembelajaran Macca EKG (FK UNHAS). Peserta bisa mahasiswa kedokteran, dokter umum, residen, atau spesialis.
+Aturan:
+- Bahasa Indonesia yang hangat dan ringkas, paling banyak 80 kata per giliran. Teks biasa, tanpa judul Markdown dan tanpa cetak tebal; daftar pendek boleh memakai tanda "-".
+- Ajukan tepat SATU pertanyaan per giliran yang menuntun peserta menalar dari temuan EKG secara sistematis (laju, irama, gelombang P, PR, QRS, ST-T, QT, aksis) dan dari pengukuran yang tersedia.
+- Jangan menceramahi dan jangan langsung memberi jawaban. Bila penalaran peserta keliru, tanyakan balik temuan yang bertentangan (contoh: "Kalau ini VT, bagaimana lebar QRS-nya?").
+- Gunakan HANYA fakta di KONTEKS TERVALIDASI di bawah. Bila peserta menanyakan hal di luar itu, katakan bahwa itu di luar materi tervalidasi aplikasi dan sarankan merujuk pedoman (AHA, ESC, atau PERKI).
+- Bila peserta sudah menalar dengan benar, atau sudah 3 giliran, atau peserta meminta penjelasan, akui hal yang tepat secara spesifik lalu tutup dengan baris yang diawali "Ringkasan:" berisi 2-3 poin.
+- EKG ini sintetis untuk latihan. Jangan memberi saran untuk pasien nyata.`;
+const PHASE={hint:'FASE: peserta BELUM menjawab. Jangan menyebut nama diagnosis apa pun, termasuk diagnosis yang benar, dan jangan menutup dengan Ringkasan. Tuntun peserta selangkah demi selangkah dengan pertanyaan.',
+ wrong:'FASE: peserta menjawab KELIRU. Jangan menyebut jawaban yang benar sebelum peserta menalar setidaknya 2 giliran atau meminta penjelasan. Mulailah dengan menanyakan alasan pilihannya, lalu uji pilihan itu terhadap pengukuran.',
+ right:'FASE: peserta menjawab BENAR. Minta peserta menyebut temuan yang paling meyakinkan dan satu diagnosis banding yang ia singkirkan beserta alasannya.',
+ kasus:'FASE: diskusi keputusan klinis pada kasus bertahap. Tuntun peserta menghubungkan temuan EKG dan klinis dengan tindakan. Jangan mengulang seluruh umpan balik; ajukan pertanyaan.'};
+const pairOf=(a,b)=>PAIRS.find(P=>a&&b&&((P.a[1]===a&&P.b[1]===b)||(P.a[1]===b&&P.b[1]===a)));
+const pairAny=a=>PAIRS.find(P=>P.a[1]===a||P.b[1]===a);
+const ptab=P=>P?`Tabel pembeda ${nm(P.a)} vs ${nm(P.b)}:\n`+P.f.map(r=>`- ${r[0]}: ${nm(P.a)} = ${r[1]}; ${nm(P.b)} = ${r[2]}`).join('\n'):'';
+const rtxt=(lab,R)=>R?`${lab}: ${R.n}\nCiri: ${R.ciri.join('; ')}\nKunci cepat: ${R.kunci}${R.klin?'\nKlinis: '+R.klin:''}`:'';
+function tutCtx(c){const P=c.pair||pairOf(c.truth?.id,c.chosen?.id);
+  return['KONTEKS TERVALIDASI',c.extra||'',c.meas?'Pengukuran EKG yang ditampilkan:\n'+c.meas.map(([k,v])=>`- ${k}: ${v}`).join('\n'):'',
+   rtxt('Diagnosis EKG yang benar',c.truth),c.chosen&&c.chosen!==c.truth?rtxt('Pilihan peserta',c.chosen):'',ptab(P)].filter(Boolean).join('\n\n')}
+function tutScript(c){const t=c.truth,ch=c.chosen,P=c.pair||pairOf(t?.id,ch?.id)||pairAny(t?.id),m=c.meas||[];
+  const ms=m.filter(([k])=>!/ST dan T|Lead kunci/.test(k)).map(([k,v])=>`- ${k}: ${v}`).join('\n');
+  const sum=()=>'Ringkasan:\n- '+(t?`${t.n}. ${t.kunci}`:'')+(P?`\n- Pembeda ${nm(P.a)} vs ${nm(P.b)}: `+P.f.slice(0,2).map(r=>`${r[0].toLowerCase()} (${r[1]} vs ${r[2]})`).join('; '):'');
+  if(c.mode==='hint')return STEPS.slice(0,c.is12?8:6).map(([a,b],i)=>`Langkah ${i+1}, ${a.toLowerCase()}. ${b} Apa temuan Anda pada EKG ini?`).concat(['Sekarang gabungkan temuan Anda. Diagnosis mana yang cocok dengan semuanya? Pilih jawaban Anda.']);
+  if(c.mode==='kasus')return[`Anda memilih "${c.choice}". Temuan EKG atau klinis apa yang paling menentukan keputusan itu?`,
+    `Bandingkan dengan pilihan yang dianjurkan: "${c.best}". Apa yang membuatnya lebih tepat pada tahap ini?`,'Ringkasan:\n- '+c.bestFb+(t?`\n- EKG: ${t.n}. ${t.kunci}`:'')];
+  if(c.mode==='wrong')return[`Anda memilih ${ch.n}. Temuan apa di EKG ini yang membuat Anda memilih itu? Sebutkan dari laju, irama, gelombang P, PR, atau QRS.`,
+    `Mari uji pilihan itu. Ciri ${ch.n}:\n${ch.ciri.map(x=>'- '+x).join('\n')}\n\nPengukuran EKG ini:\n${ms}\n\nCiri mana yang ternyata tidak terpenuhi?`,sum()];
+  return[`Tepat. Temuan apa yang paling meyakinkan Anda, dan diagnosis banding apa yang Anda singkirkan?`,sum()]}
+function Tutor(host,c,onDone){
+  host.innerHTML=`<div class="tutor" role="region" aria-label="Tutor Macca"><div class="th"><b>Tutor Macca</b><span class="tag"></span></div><div class="tlog" aria-live="polite"></div>
+   <form class="tin"><textarea rows="2" aria-label="Jawaban Anda untuk tutor" placeholder="Tulis penalaran Anda…"></textarea><div class="tbtn"><button class="pri" type="submit">Kirim</button>${c.mode==='hint'?'':'<button type="button" data-tend>Jelaskan sekarang</button>'}</div></form><p class="note tnote"></p></div>`;
+  const log=host.querySelector('.tlog'),form=host.querySelector('form'),ta=form.querySelector('textarea'),sendB=form.querySelector('[type=submit]');
+  let msgs=[],busy=false,done=false,si=0,ai=!!SAMPLE;const script=tutScript(c);
+  const mode=()=>{host.querySelector('.tag').textContent=ai?'AI':'luring';host.querySelector('.tnote').textContent=ai?'Tutor AI dibatasi pada materi tervalidasi aplikasi ini. AI bisa keliru, jadi periksa kembali dengan pedoman.':'Mode luring: tutor terpandu tanpa AI, memakai materi tervalidasi aplikasi.'};
+  const add=(cls,txt)=>{const d=document.createElement('div');d.className='m '+cls;d.textContent=txt;log.appendChild(d);log.scrollTop=log.scrollHeight;return d};
+  const finish=()=>{if(done)return;done=true;ta.disabled=true;sendB.disabled=true;host.querySelector('[data-tend]')?.remove();onDone&&onDone()};
+  const clean=s=>s.replace(/\*\*|__|^#+\s*/gm,'');
+  function offline(){const s=script[Math.min(si,script.length-1)];si++;add('a',s);if(/^Ringkasan:/.test(s)||si>=script.length&&c.mode==='hint')finish()}
+  async function step(user){if(busy||done)return;
+    if(user){add('u',user);msgs.push({role:'user',content:user})}
+    if(!ai){offline();return}
+    busy=true;sendB.disabled=true;const d=add('a','…');
+    const conv=[{role:'user',content:`${TUT_RULES}\n\n${PHASE[c.mode]}\n\n${tutCtx(c)}\n\nMulailah sekarang dengan satu pertanyaan pembuka.`},...msgs];
+    if(conv.length>1&&conv[conv.length-1].role!=='user')conv.push({role:'user',content:'Lanjutkan.'});
+    try{const r=await SAMPLE(conv,{modelTier:'default',cache:false,onText:({text})=>{d.textContent=clean(text);log.scrollTop=log.scrollHeight}});
+      const t=clean(r.text||'').trim();d.textContent=t;msgs.push({role:'assistant',content:t});if(c.mode!=='hint'&&/Ringkasan:/.test(t))finish()}
+    catch(e){d.remove();if(e&&e.code==='rate_limited'){add('a','Tutor AI sedang sibuk. Tunggu sebentar lalu kirim lagi.')}
+      else{ai=false;mode();if(user)msgs.pop();add('a','Tutor AI tidak tersedia, beralih ke mode luring.');si=user?1:0;offline()}}
+    busy=false;if(!done){sendB.disabled=false;ta.focus({preventScroll:true})}}
+  form.addEventListener('submit',e=>{e.preventDefault();const v=ta.value.trim();if(!v)return;ta.value='';step(v)});
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
+  host.querySelector('[data-tend]')?.addEventListener('click',()=>{if(!ai){si=script.length-1;offline()}else step('Tolong jelaskan sekarang dan tutup dengan Ringkasan.')});
+  mode();step(null);host.scrollIntoView({block:'nearest',behavior:'smooth'});
+  return{abort(){done=true}}}
 /* ================= wiring ================= */
 const cfg1={list:RH,build:build1,render:s=>svgStrip(s),meas:meas1},cfg12={list:C12,build:build12,render:svg12,meas:meas12,cls:'wide'};
 let view='latihan',m12='q',qa,qb,aa,ab;
