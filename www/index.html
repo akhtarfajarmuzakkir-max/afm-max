@@ -104,6 +104,15 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;bo
 .vit div.chg{border-color:var(--acc)}
 .vit small{display:block;color:var(--mut);font-size:13px}.vit b{font-size:20px;line-height:1.2}
 .stx{font-size:17px}
+.ahead{display:flex;gap:16px;align-items:center;margin-bottom:8px}.ahead h2{margin:0}
+.alogo{background:#4a0d18;border-radius:16px;flex:none}.alogo svg{width:72px;height:72px;display:block;border-radius:16px}
+.slogan2{margin:4px 0 0;color:var(--mut)}.slogan2 b{color:var(--acc);font-weight:800}
+.team{background:var(--band);color:#fff;border-color:var(--band)}
+.team .eyebrow{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#ffc60b;font-weight:700}
+.team .tagline{font-style:italic;color:#ffe9a8;margin:0 0 18px}
+dl.tm{margin:0 0 18px}dl.tm dt{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#ffc60b;font-weight:700;margin-top:12px}
+dl.tm dd{margin:4px 0 0;font-weight:600}
+.team .aff{border-top:1px solid rgba(255,255,255,.25);padding-top:14px;margin:0;color:#f3dfe2;font-size:15px}
 .tutbar,.tbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .tutor{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:12px 14px}
 .tutor .th{display:flex;gap:8px;align-items:center;margin-bottom:8px}
@@ -152,6 +161,7 @@ footer{color:var(--mut);font-size:13px}
     <a href="#evaluasi" data-v="evaluasi">Evaluasi</a>
     <a href="#validasi" data-v="validasi">Validasi</a>
     <a href="#belajar" data-v="belajar">Metode 8 langkah</a>
+    <a href="#tentang" data-v="tentang">Tentang</a>
   </nav>
 </div></header>
 
@@ -259,6 +269,27 @@ footer{color:var(--mut);font-size:13px}
         </tbody>
       </table></div>
       <p class="note">ST elevasi di satu wilayah sering disertai depresi ST resiprokal di wilayah seberangnya, misalnya inferior dengan aVL.</p>
+    </div>
+  </div>
+</section>
+
+<section id="v-tentang" hidden>
+  <div class="grid g2">
+    <div class="card about">
+      <div class="ahead"><div class="alogo" id="alogo"></div><div><h2>Tentang Macca EKG</h2><p class="slogan2"><b>M</b>emb<b>ac</b>a <b>C</b>ep<b>a</b>t, Tepat, dan Pintar EKG</p></div></div>
+      <p><b>Macca</b> dalam bahasa Bugis berarti pintar. Macca EKG adalah aplikasi pembelajaran membaca EKG secara cepat dan tepat untuk keputusan di IGD dan ruang intensif, bagi mahasiswa kedokteran, dokter umum, peserta PPDS, hingga dokter spesialis.</p>
+      <p>Isinya meliputi latihan irama dan EKG 12 lead adaptif, kasus klinis bertahap, diagnosis banding berdampingan, Tutor Macca yang bertanya balik secara Sokratik, pre-test dan post-test terstandar dengan dashboard dosen, serta validasi pakar dan pemetaan SKDI.</p>
+      <p class="note">Dikembangkan untuk Lomba Inovasi Pendidikan Kedokteran, Dies Natalis Fakultas Kedokteran Universitas Hasanuddin 2027.</p>
+    </div>
+    <div class="card team">
+      <p class="eyebrow">Tim pengembang</p>
+      <h2>Tim Macca Magatti</h2>
+      <p class="tagline">Cerdas Berpikir, Gesit Bertindak, Visioner Melangkah</p>
+      <dl class="tm">
+        <dt>Ketua</dt><dd>Dr. dr. Akhtar Fajar Muzakkir, SpJP, Subsp. IKKv(K), KI(K)</dd>
+        <dt>Anggota</dt><dd>dr. Soekarno Hatta</dd><dd>dr. Daniel Dionisius Sianipar</dd>
+      </dl>
+      <p class="aff">Program Studi Jantung dan Pembuluh Darah<br>Fakultas Kedokteran Universitas Hasanuddin<br>Makassar</p>
     </div>
   </div>
 </section>
@@ -953,7 +984,7 @@ function Tutor(host,c,onDone){
 /* ================= wiring ================= */
 const cfg1={list:RH,build:build1,render:s=>svgStrip(s),meas:meas1},cfg12={list:C12,build:build12,render:svg12,meas:meas12,cls:'wide'};
 let view='latihan',m12='q',qa,qb,aa,ab;
-const VIEWS=['latihan','ekg12','kasus','banding','atlas','evaluasi','validasi','belajar'];
+const VIEWS=['latihan','ekg12','kasus','banding','atlas','evaluasi','validasi','belajar','tentang'];
 function setM12(m){m12=m;$('#quizB').hidden=m!=='q';$('#atlB').hidden=m!=='a';$('#m12q').setAttribute('aria-pressed',m==='q');$('#m12a').setAttribute('aria-pressed',m==='a');snap()}
 $('#m12q').addEventListener('click',()=>setM12('q'));$('#m12a').addEventListener('click',()=>setM12('a'));
 function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'latihan';
@@ -967,6 +998,7 @@ addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagN
 function snap(){window.claude?.hot?.snapshot?.(()=>({m12,K,T,rcur,a:aa?.get(),b:ab?.get(),calc:Object.fromEntries(CI.map(i=>[i,$('#'+i).value]))}))}
 function start(d){d=d||{};if(d.calc)for(const i of CI)if(d.calc[i]!=null)$('#'+i).value=d.calc[i];
   route();
+  {const lg=document.querySelector('header svg');if(lg)$('#alogo').appendChild(lg.cloneNode(true))}
   qa=Quiz('qa',$('#quizA'),{...cfg1,key:'ekg-cepat-v1',q:'Irama apa ini?',meta:'Lead II · 25 mm/s · 10 mm/mV · 6 detik',label:'strip irama'});
   qb=Quiz('qb',$('#quizB'),{...cfg12,key:'ekg-cepat-12-v1',q:'Apa diagnosis EKG ini?',meta:'12 lead · 25 mm/s · 10 mm/mV',label:'12 lead'});
   aa=Atlas($('#alist'),$('#adetail'),cfg1);ab=Atlas($('#blist'),$('#bdetail'),cfg12);aa.set(d.a);ab.set(d.b);
