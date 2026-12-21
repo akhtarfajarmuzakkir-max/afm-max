@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4a0d18">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Macca EKG">
+<title>Macca EKG</title>
+<link href="fonts.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff5f3,#150b0e);--paper:light-dark(#fff0ed,#1c1013);--minor:light-dark(#f6cdc7,#3b1d23);--major:light-dark(#e8968e,#6a2e38);
+--trace:light-dark(#1a1214,#ffe6e3);--ink:light-dark(#22161a,#f6e9ea);--mut:light-dark(#6d5458,#c3a9ad);
+--band:light-dark(#4a0d18,#2a070e);--acc:light-dark(#c8102e,#ff5d70);--card:light-dark(#fff,#201215);--line:light-dark(#efd6d2,#3d242a);
+--ok:light-dark(#1b7a4a,#5fd39a);--okbg:light-dark(#e3f5ea,#12301f);--badbg:light-dark(#fde4e6,#3a1219)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+header.band{padding-top:max(clamp(20px,3vw,40px),env(safe-area-inset-top,0px))}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:#fff;padding-bottom:0!important}
+header .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:6px 0 0;color:#f3c9cf;max-width:60ch}
+nav{display:flex;gap:4px;margin-top:20px;overflow-x:auto}
+nav a{flex:none;color:#f3c9cf;text-decoration:none;font-weight:600;padding:12px 18px;border-radius:10px 10px 0 0;min-height:44px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 12px}
+h3{font-size:18px;margin:0 0 8px}
+section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.g2{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr)}.ga{grid-template-columns:minmax(0,260px) minmax(0,1fr)}.gb{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+.strip{min-width:560px;border-radius:10px;overflow:hidden;border:1px solid var(--major)}
+.strip svg{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
+.cal{font-size:14px;color:var(--mut);margin:8px 0 0;min-height:22px}
+.cal b{color:var(--acc)}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:16px}
+.opts button{text-align:left;display:flex;gap:10px;align-items:center}
+.opts kbd{font:600 13px "Public Sans",sans-serif;border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--mut)}
+.opts .right{background:var(--okbg);border-color:var(--ok)}
+.opts .wrong{background:var(--badbg);border-color:var(--acc)}
+.qhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:10px}
+.qhead span{color:var(--mut);font-size:14px}
+.fb{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.verdict{font-size:22px;font-weight:800;margin:0 0 4px}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--acc)}
+dl.m{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 14px;margin:12px 0}
+dl.m dt{color:var(--mut)}dl.m dd{margin:0;font-weight:600}
+ul{padding-left:20px;margin:6px 0}
+.key{background:var(--paper);border-left:4px solid var(--acc);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.warn{color:var(--acc);font-weight:600}
+.big{font-size:clamp(34px,5vw,48px);font-weight:800;line-height:1}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.kpis small{display:block;color:var(--mut);font-size:13px}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:8px;font-size:14px;align-items:center}
+.bar .t{position:relative;height:26px;background:var(--paper);border-radius:6px;overflow:hidden}
+.bar .f{position:absolute;inset:0 auto 0 0;background:var(--minor)}
+.bar .f.hi{background:light-dark(#b9e4cb,#1d4a31)}
+.bar .l{position:relative;padding:0 8px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .n{text-align:right;color:var(--mut)}
+.note{font-size:13px;color:var(--mut)}
+.list{display:flex;flex-direction:column;gap:4px}
+.list button{text-align:left;border-color:transparent;background:transparent;font-weight:400}
+.list button[aria-pressed=true]{background:var(--card);border-color:var(--acc);font-weight:600}
+.list h4{margin:10px 0 2px;font-size:13px;color:var(--mut);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+ol.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+ol.steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800}
+ol.steps b{display:block}
+ol.steps span{color:var(--mut);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600}
+.calc{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+label{display:block;font-size:14px;color:var(--mut)}
+input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
+.out{font-size:20px;font-weight:800;margin-top:6px}
+.beat{border-radius:10px;overflow:hidden;border:1px solid var(--major)}
+.beat svg{display:block;width:100%;height:auto}
+.strip.wide{min-width:700px}
+#quizB aside .bars{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));column-gap:20px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#quizB[hidden],#atlB[hidden]{display:none}
+.opts.col{grid-template-columns:minmax(0,1fr)}
+.opts .mid{background:light-dark(#fff3d1,#3a2f10);border-color:light-dark(#b88a00,#e2b93b)}
+.vit{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:12px 0 16px}
+.vit div{background:var(--paper);border-radius:10px;padding:8px 12px;border:1px solid transparent}
+.vit div.chg{border-color:var(--acc)}
+.vit small{display:block;color:var(--mut);font-size:13px}.vit b{font-size:20px;line-height:1.2}
+.stx{font-size:17px}
+#klist button{padding:12px 14px}
+#rlist button{min-height:36px;padding:6px 12px;font-size:15px}
+ol.path{padding-left:20px}ol.path li{margin-bottom:10px}
+.tg{font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px}.tg.s2{background:var(--okbg);color:var(--ok)}.tg.s1{background:light-dark(#fff3d1,#3a2f10);color:light-dark(#7a5c00,#e2b93b)}.tg.s0{background:var(--badbg);color:var(--acc)}
+select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:4px;max-width:100%}
+.bhead{margin-top:16px}
+.prog{height:8px;background:var(--paper);border-radius:4px;overflow:hidden;margin-bottom:12px}.prog div{height:100%;background:var(--acc)}
+@media(min-width:700px){.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpis.k4 .big{font-size:clamp(24px,3vw,34px)}
+.bars2{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.b2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:14px}.b2 .t{grid-column:1;height:10px;background:var(--paper);border-radius:4px;overflow:hidden;position:relative}.b2 .f{position:absolute;inset:0 auto 0 0;background:var(--minor)}.b2 .f.hi{background:light-dark(#3f9e6b,#5fd39a)}.b2 .n{grid-column:2;grid-row:2/4;align-self:center;color:var(--mut)}
+fieldset.scale{border:1px solid var(--line);border-radius:10px;margin:16px 0;padding:10px 14px}fieldset.scale label{display:flex;gap:10px;align-items:center;min-height:40px;color:var(--ink);font-size:16px}fieldset.scale input{width:20px;min-height:20px;margin:0}
+textarea{font:inherit;font-size:16px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
+input[aria-invalid=true]{border-color:var(--acc)}
+.brand{display:flex;align-items:center;gap:14px}.brand .logo{width:clamp(52px,7vw,68px);height:auto;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.18);border-radius:22%}
+header p.slogan{margin:8px 0 0;color:#fff;font-size:clamp(18px,2.2vw,22px);line-height:1.3}.slogan b{color:#ffc60b;font-weight:800}
+footer{color:var(--mut);font-size:13px}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" class="logo" role="img" aria-label="Logo Macca EKG: ᨆᨌ dalam aksara Lontara dengan gelombang EKG"><rect class="logo" role="img" aria-label="Logo Macca EKG: ᨆᨌ dalam aksara Lontara dengan gelombang EKG" rx="224" fill="#4a0d18"/><path d="M435 0Q394 0 365.5 -21.5Q337 -43 303 -81L15 -409L71 -460L328 -167Q360 -130 381.5 -110.0Q403 -90 429 -90Q455 -90 476.0 -106.0Q497 -122 531 -152L870 -460L930 -394L577 -73Q540 -40 508.5 -20.0Q477 0 435 0Z M1675 11Q1635 11 1606.0 -10.5Q1577 -32 1543 -70L1406 -227L1463 -277L1568 -156Q1600 -119 1621.5 -99.5Q1643 -80 1669 -80Q1697 -80 1717.5 -96.0Q1738 -112 1762 -134Q1786 -156 1805.0 -178.5Q1824 -201 1824 -224Q1824 -244 1814.5 -261.0Q1805 -278 1794 -291L1536 -585L1592 -634L1851 -340Q1881 -306 1897.5 -280.0Q1914 -254 1914 -219Q1914 -190 1907.5 -171.5Q1901 -153 1886 -133Q1879 -123 1864.0 -107.5Q1849 -92 1826 -71Q1782 -29 1749.0 -9.0Q1716 11 1675 11ZM1021 -9 962 -76 1317 -391Q1354 -424 1385.5 -444.0Q1417 -464 1459 -464Q1499 -464 1528.5 -442.5Q1558 -421 1591 -383L1735 -219L1679 -169L1567 -297Q1535 -334 1513.0 -354.0Q1491 -374 1465 -374Q1439 -374 1417.5 -358.5Q1396 -343 1363 -312Z" transform="translate(156.60 507.11) scale(0.35990)" fill="#ffffff" stroke="#ffffff" stroke-width="38.9" stroke-linejoin="round"/><path d="M150.0 775 H343.9 Q390.1 721.0 436.3 775 H473.2 L493.5 802.0 L528.6 595.0 L561.9 838.0 L585.9 775 H630.2 Q685.6 676.0 741.0 775 H874.0" fill="none" stroke="#ffc60b" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Macca EKG</h1></div>
+    <p class="slogan"><b>M</b>emb<b>ac</b>a <b>C</b>ep<b>a</b>t, Tepat, dan Pintar EKG</p>
+    <p>Membaca EKG cepat dan tepat untuk keputusan di IGD dan ruang intensif, dari mahasiswa kedokteran hingga dokter spesialis. Cepat karena sistematis, tepat karena terukur.</p></div>
+  </div>
+  <nav aria-label="Menu">
+    <a href="#latihan" data-v="latihan">Latihan irama</a>
+    <a href="#ekg12" data-v="ekg12">EKG 12 lead</a>
+    <a href="#kasus" data-v="kasus">Kasus klinis</a>
+    <a href="#banding" data-v="banding">Diagnosis banding</a>
+    <a href="#atlas" data-v="atlas">Atlas irama</a>
+    <a href="#evaluasi" data-v="evaluasi">Evaluasi</a>
+    <a href="#validasi" data-v="validasi">Validasi</a>
+    <a href="#belajar" data-v="belajar">Metode 8 langkah</a>
+  </nav>
+</div></header>
+
+<main class="band"><div class="wrap">
+
+<section id="v-latihan"><div class="grid g2" id="quizA"></div></section>
+
+<section id="v-ekg12" hidden>
+  <div class="seg" role="group" aria-label="Mode 12 lead"><button id="m12q" aria-pressed="true">Latihan 12 lead</button><button id="m12a" aria-pressed="false">Atlas 12 lead</button></div>
+  <div class="grid" id="quizB"></div>
+  <div class="grid ga" id="atlB" hidden><div class="list" id="blist"></div><div class="card" id="bdetail"></div></div>
+</section>
+
+<section id="v-kasus" hidden>
+  <div class="grid ga"><div><h2>Kasus klinis</h2><p class="note">Baca EKG dalam konteks pasien, lalu putuskan tata laksananya. Kondisi pasien berubah sesuai keputusan Anda.</p><div class="list" id="klist"></div></div><div class="card" id="kdetail"></div></div>
+</section>
+
+<section id="v-banding" hidden>
+  <div class="row" style="margin-bottom:16px"><div><label for="psel">Pasangan</label><select id="psel"></select></div><p class="note" id="bscore"></p></div>
+  <div class="card" id="bbox"></div>
+</section>
+
+<section id="v-evaluasi" hidden>
+  <div class="grid"><div class="card" id="tbox"></div><div class="card" id="dbox" hidden></div></div>
+</section>
+
+<section id="v-validasi" hidden>
+  <div class="grid">
+    <div class="card">
+      <h2>Validasi isi oleh pakar</h2>
+      <p>Untuk validator konten, misalnya dokter spesialis jantung atau dosen kardiologi. Nilai setiap butir (irama, EKG 12 lead, kasus klinis, dan pasangan banding) dengan skala 1–4, lalu tulis usulan perbaikan. Rekap I-CVI dan S-CVI dihitung otomatis untuk pemilik aplikasi.</p>
+      <label for="rkual">Kualifikasi validator (mis. Sp.JP, dosen kardiologi)</label><input id="rkual" maxlength="120" autocomplete="off">
+    </div>
+    <div class="card" id="cbox" hidden></div>
+    <div class="grid ga"><div class="list" id="rlist"></div><div class="card" id="rdetail"></div></div>
+    <div class="card">
+      <h2>Pemetaan ke SKDI</h2>
+      <p>Tingkat kemampuan dokter umum menurut Standar Kompetensi Dokter Indonesia 2012 (Perkonsil No. 11 Tahun 2012), daftar penyakit sistem kardiovaskular. Kompetensi ini menjadi acuan cetak biru UKMPPD.</p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Materi di aplikasi</th><th>Butir SKDI</th><th>Tingkat</th></tr></thead><tbody id="skdi"></tbody></table></div>
+      <p class="note">2: mendiagnosis klinik dan merujuk. 3A: mendiagnosis, memberi terapi pendahuluan pada keadaan bukan gawat darurat, dan merujuk. 3B: mendiagnosis, memberi terapi pendahuluan pada keadaan gawat darurat, dan merujuk. 4A: mendiagnosis dan menatalaksana secara tuntas. Cocokkan dengan dokumen SKDI dan cetak biru UKMPPD terbaru yang dipakai institusi Anda.</p>
+    </div>
+  </div>
+</section>
+
+<section id="v-atlas" hidden>
+  <div class="grid ga"><div class="list" id="alist"></div><div class="card" id="adetail"></div></div>
+</section>
+
+<section id="v-belajar" hidden>
+  <div class="grid gb">
+    <div class="card">
+      <h2>Anatomi satu denyut</h2>
+      <div class="beat" id="beat"></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Komponen</th><th>Nilai normal</th><th>Di kertas</th></tr></thead>
+        <tbody>
+          <tr><td>Gelombang P</td><td>&lt; 120 ms, &lt; 2,5 mm</td><td>&lt; 3 kotak kecil</td></tr>
+          <tr><td>Interval PR</td><td>120–200 ms</td><td>3–5 kotak kecil</td></tr>
+          <tr><td>Kompleks QRS</td><td>&lt; 120 ms</td><td>&lt; 3 kotak kecil</td></tr>
+          <tr><td>QTc</td><td>&lt; 450 ms (pria), &lt; 460 ms (wanita)</td><td>QT kira-kira &lt; separuh RR</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">1 kotak kecil = 1 mm = 40 ms. 1 kotak besar = 5 mm = 200 ms. Tinggi 10 mm = 1 mV.</p>
+    </div>
+    <div>
+      <h2>Urutan yang sama, setiap strip</h2>
+      <ol class="steps" id="steps"></ol>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <h2>Hitung cepat</h2>
+    <div class="calc">
+      <div><label for="cBig">Kotak besar antar R</label><input id="cBig" type="number" min="0.5" step="0.5" value="4"><div class="out" id="oBig"></div><span class="note">300 ÷ kotak besar</span></div>
+      <div><label for="cSmall">Kotak kecil antar R</label><input id="cSmall" type="number" min="1" step="1" value="20"><div class="out" id="oSmall"></div><span class="note">1500 ÷ kotak kecil</span></div>
+      <div><label for="cQRS">Jumlah QRS dalam 6 detik</label><input id="cQRS" type="number" min="0" step="1" value="9"><div class="out" id="oQRS"></div><span class="note">× 10, untuk irama tidak teratur</span></div>
+      <div><label for="cQT">QT (ms)</label><input id="cQT" type="number" min="100" step="10" value="400"><label for="cRR" style="margin-top:8px">RR (ms)</label><input id="cRR" type="number" min="200" step="10" value="800"><div class="out" id="oQTc"></div><span class="note">QTc Bazett = QT ÷ √RR(detik)</span></div>
+    </div>
+  </div>
+
+  <div class="grid gb" style="margin-top:20px">
+    <div class="card">
+      <h2>Aksis dalam 10 detik</h2>
+      <p>Lihat arah QRS (lebih banyak di atas atau di bawah garis dasar) di lead I dan aVF.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Lead I</th><th>aVF</th><th>Kesimpulan</th></tr></thead>
+        <tbody>
+          <tr><td>Positif</td><td>Positif</td><td>Normal (0° sampai +90°)</td></tr>
+          <tr><td>Positif</td><td>Negatif</td><td>Cek lead II: positif berarti masih normal (0° sampai −30°), negatif berarti deviasi aksis kiri</td></tr>
+          <tr><td>Negatif</td><td>Positif</td><td>Deviasi aksis kanan (+90° sampai +180°)</td></tr>
+          <tr><td>Negatif</td><td>Negatif</td><td>Aksis ekstrem (−90° sampai ±180°)</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Lead yang QRS-nya paling seimbang (equiphasic) tegak lurus terhadap aksis. Cara ini mempersempit tebakan ke ±15°.</p>
+    </div>
+    <div class="card">
+      <h2>Peta wilayah</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Wilayah</th><th>Lead</th><th>Arteri yang biasanya terlibat</th></tr></thead>
+        <tbody>
+          <tr><td>Inferior</td><td>II, III, aVF</td><td>RCA (sebagian kecil LCx)</td></tr>
+          <tr><td>Lateral</td><td>I, aVL, V5, V6</td><td>LCx atau cabang diagonal LAD</td></tr>
+          <tr><td>Septal</td><td>V1, V2</td><td>LAD</td></tr>
+          <tr><td>Anterior</td><td>V3, V4</td><td>LAD</td></tr>
+          <tr><td>Posterior</td><td>Depresi ST V1–V3, R tinggi V1–V2</td><td>RCA atau LCx</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">ST elevasi di satu wilayah sering disertai depresi ST resiprokal di wilayah seberangnya, misalnya inferior dengan aVL.</p>
+    </div>
+  </div>
+</section>
+
+<footer style="margin-top:28px">Strip dan EKG 12 lead dibuat komputer untuk latihan pengenalan pola. Bukan pengganti rekaman pasien, interpretasi klinis, atau pedoman resusitasi resmi.</footer>
+</div></main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const G=(x,m,s,a)=>a*Math.exp(-((x-m)**2)/(2*s*s));
+const sg=x=>1/(1+Math.exp(-x));
+const DUR=6,rand=(r,a,b)=>a+r()*(b-a),cs=d=>Math.cos(d*Math.PI/180);
+let uid=0;
+
+/* ================= rhythm strips (lead II) ================= */
+function beatV(x,b){
+  if(x<-0.25||x>0.9)return 0;
+  const rr=b.rr||0.8,q=b.qrs||0.08,k=q/0.08;let v=0;
+  if(b.kind==='n'){
+    v+=G(x,-0.022*k,0.007*k,-0.08)+G(x,0,0.009*k,b.r||1.1)+G(x,0.022*k,0.008*k,-0.22);
+    const tc=q/2+0.2*Math.sqrt(rr)+0.03,ts=b.tSig||(0.035*Math.sqrt(rr)+0.012);
+    v+=G(x,tc,ts,b.tA??0.3);
+    if(b.st)v+=b.st*sg((x-q/2)/0.006)*(1-sg((x-tc-ts)/0.02));
+  }else{
+    const a=b.kind==='v'?1.25:0.9;
+    v+=G(x,-0.01,0.028,a)+G(x,0.055,0.025,-0.45*a);
+    v+=G(x,0.15+0.25*Math.sqrt(rr),0.06,-0.35*a);
+  }
+  return v;
+}
+function signal(s,t,r){
+  let v=0.035*Math.sin(2*Math.PI*0.22*t+s.wph)+(r()-0.5)*0.012;
+  if(s.base==='fib')for(const[a,f,p]of s.w)v+=a*Math.sin(2*Math.PI*f*t+p);
+  if(s.base==='vf'){const m=0.55+0.4*Math.sin(2*Math.PI*0.35*t+s.wph);for(const[a,f,p]of s.w)v+=m*a*Math.sin(2*Math.PI*f*t+p)}
+  if(s.base==='flut'){const ph=(((t-s.fph)*5)%1+1)%1;v+=ph<0.75?0.08-0.26*(ph/0.75):-0.18+0.26*((ph-0.75)/0.25)}
+  for(const p of s.P)if(Math.abs(t-p.t)<0.12)v+=G(t,p.t,0.022,p.a??0.15);
+  for(const b of s.beats)v+=beatV(t-b.t,b);
+  return v;
+}
+function sinus(r,rate,o={}){
+  const rr=60/rate,q=o.qrs||0.08,pr=o.pr||0.16,beats=[],P=[];let t=rand(r,0.25,0.25+rr);
+  while(t<DUR+0.4){const x=rr*(1+(r()-0.5)*0.04);beats.push({t,kind:'n',rr:x,qrs:q,pr,...o.b});P.push({t:t-q/2-pr+0.05,a:o.pA});t+=x}
+  return{beats,P};
+}
+const fromP=(c,pr,q)=>c-0.05+pr+q/2;
+
+const RH=[
+{id:'sinus',g:'Sinus',n:'Irama sinus normal',make:r=>sinus(r,rand(r,62,95)),
+ ciri:['Laju 60–100/menit, teratur','P tegak di lead II, satu P sebelum setiap QRS','PR 120–200 ms, QRS < 120 ms'],kunci:'Semua langkah normal. Jadikan ini patokan pembanding.'},
+{id:'sbrad',g:'Sinus',n:'Sinus bradikardia',make:r=>sinus(r,rand(r,38,55)),
+ ciri:['Laju < 60/menit, teratur','Morfologi P, PR, dan QRS sama seperti irama sinus'],kunci:'Polanya sinus, hanya lambat. Hitung 300 ÷ kotak besar: lebih dari 5 kotak berarti < 60.',klin:'Nilai gejala dan perfusi: pusing, hipotensi, atau penurunan kesadaran menandakan bradikardia tidak stabil.'},
+{id:'stach',g:'Sinus',n:'Sinus takikardia',make:r=>sinus(r,rand(r,108,140),{b:{tA:0.25}}),
+ ciri:['Laju > 100/menit, teratur','P masih terlihat sebelum setiap QRS (bisa menempel di T sebelumnya)'],kunci:'Cari P di depan tiap QRS. Ada P sinus berarti bukan SVT.',klin:'Biasanya respons terhadap penyebab lain: demam, nyeri, hipovolemia, anemia, sepsis.'},
+{id:'af',g:'Atrium',n:'Fibrilasi atrium',make:r=>{const beats=[];let t=rand(r,0.15,0.6);while(t<DUR+0.4){const x=rand(r,0.4,1.05);beats.push({t,kind:'n',rr:x,tA:0.22});t+=x}
+ return{beats,P:[],base:'fib',w:[0,1,2,3].map(()=>[rand(r,0.02,0.045),rand(r,5,9),r()*6.3])}},
+ ciri:['Tidak teratur sama sekali (irregularly irregular)','Tidak ada gelombang P yang jelas, garis dasar bergelombang halus (gelombang f)','QRS sempit'],kunci:'Ukur beberapa RR dengan kaliper. Kalau semuanya berbeda tanpa pola dan tidak ada P, pikirkan AF.',klin:'Laju pada irama tidak teratur dihitung dari jumlah QRS dalam 6 detik × 10.',pd:'Tidak ada P, garis dasar bergelombang (gelombang f)',prd:'Tidak dapat diukur'},
+{id:'flutter',g:'Atrium',n:'Flutter atrium',make:r=>{const n=r()<0.6?2:4,fph=rand(r,0,0.2),beats=[];let t=fph+0.13+0.2*Math.floor(rand(r,0,n));while(t<DUR+0.4){beats.push({t,kind:'n',rr:n*0.2,tA:0.15});t+=n*0.2}
+ return{beats,P:[],base:'flut',fph,ratio:n}},
+ ciri:['Gelombang F “gigi gergaji” ±300/menit, paling jelas di II, III, aVF','Konduksi sering 2:1 (laju ventrikel ±150) atau 4:1 (±75)','QRS sempit, biasanya teratur'],kunci:'Laju ventrikel tepat sekitar 150 dan teratur? Curigai flutter 2:1 dan cari gelombang F tersembunyi.',pd:'Gelombang F gigi gergaji ±300/menit',prd:'Tidak berlaku'},
+{id:'svt',g:'Atrium',n:'Takikardia supraventrikular (SVT)',make:r=>({...sinus(r,rand(r,165,210),{b:{tA:0.22}}),P:[]}),
+ ciri:['Takikardia kompleks sempit, sangat teratur, 150–250/menit','P tidak terlihat (tertutup QRS) atau retrograd setelah QRS','Mulai dan berhenti mendadak'],kunci:'Sempit + teratur + cepat + tanpa P yang jelas = SVT.',klin:'Pasien stabil: manuver vagal lalu adenosin sesuai protokol. Tidak stabil: kardioversi tersinkron.',pd:'Tidak terlihat',prd:'Tidak dapat diukur'},
+{id:'vt',g:'Ventrikel',n:'Takikardia ventrikel (VT)',make:r=>{const rr=60/rand(r,150,195),beats=[];let t=rand(r,0.1,0.4);while(t<DUR+0.4){beats.push({t,kind:'v',rr});t+=rr}return{beats,P:[]}},
+ ciri:['Kompleks QRS lebar (≥ 120 ms), teratur, laju > 100 (biasanya 150–250)','Gelombang T berlawanan arah dengan QRS','Bisa tampak disosiasi AV, capture atau fusion beat'],kunci:'Takikardia QRS lebar dianggap VT sampai terbukti bukan.',klin:'Segera cek nadi. Tanpa nadi: tatalaksana henti jantung (defibrilasi). Dengan nadi tapi tidak stabil: kardioversi tersinkron.',pd:'Tidak terlihat',prd:'Tidak dapat diukur',warn:1},
+{id:'vf',g:'Ventrikel',n:'Fibrilasi ventrikel (VF)',make:r=>({beats:[],P:[],base:'vf',w:[0,1,2].map(()=>[rand(r,0.18,0.32),rand(r,3.5,6.5),r()*6.3])}),
+ ciri:['Gelombang kacau, tidak beraturan, tanpa QRS, P, atau T yang dapat dikenali','Amplitudo dan frekuensi berubah-ubah'],kunci:'Tidak ada kompleks yang bisa dikenali sama sekali. Periksa pasien, bukan monitor dulu.',klin:'Henti jantung: mulai RJP dan defibrilasi secepatnya.',pd:'Tidak ada',prd:'Tidak ada',std:'Tidak ada',warn:1},
+{id:'avb1',g:'Blok AV',n:'Blok AV derajat 1',make:r=>sinus(r,rand(r,58,85),{pr:rand(r,0.26,0.34)}),
+ ciri:['PR > 200 ms (lebih dari 1 kotak besar) dan konstan','Setiap P diikuti QRS'],kunci:'Irama tampak sinus, tapi jarak P ke QRS panjang dan sama setiap denyut.'},
+{id:'mob1',g:'Blok AV',n:'Blok AV derajat 2 Mobitz I (Wenckebach)',make:r=>{const pp=60/rand(r,72,88),n=r()<0.5?3:4,prs=[0.16,0.26,0.31,0.34],beats=[],P=[];let c=rand(r,0.1,0.1+pp),i=0;
+ while(c<DUR+0.4){const ph=i%(n+1);P.push({t:c});if(ph<n){const pr=prs[ph];beats.push({t:fromP(c,pr,0.08),kind:'n',rr:pp,pr})}c+=pp;i++}return{beats,P}},
+ ciri:['PR memanjang progresif sampai satu P tidak diikuti QRS','Setelah denyut yang hilang, PR kembali pendek','QRS muncul berkelompok (group beating)'],kunci:'Bandingkan PR denyut sebelum dan sesudah jeda: sebelum jeda paling panjang, sesudahnya paling pendek.',prd:'Memanjang progresif lalu satu P tidak dihantarkan'},
+{id:'mob2',g:'Blok AV',n:'Blok AV derajat 2 Mobitz II',make:r=>{const pp=60/rand(r,72,90),n=r()<0.5?2:3,pr=0.18,beats=[],P=[];let c=rand(r,0.1,0.1+pp),i=0;
+ while(c<DUR+0.4){const ph=i%(n+1);P.push({t:c});if(ph<n)beats.push({t:fromP(c,pr,0.11),kind:'n',rr:pp,pr,qrs:0.11});c+=pp;i++}return{beats,P}},
+ ciri:['PR konstan pada denyut yang dihantarkan','P tiba-tiba tidak diikuti QRS tanpa pemanjangan PR sebelumnya','QRS sering lebar'],kunci:'PR sama persis sebelum dan sesudah P yang tidak dihantarkan.',klin:'Berisiko berlanjut ke blok total. Siapkan pacu jantung dan konsultasi kardiologi.',prd:'Konstan, sebagian P tidak dihantarkan',warn:1},
+{id:'avb3',g:'Blok AV',n:'Blok AV derajat 3 (total)',make:r=>{const pp=60/rand(r,72,95),vr=60/rand(r,30,42),beats=[],P=[];let c=rand(r,0,pp);while(c<DUR+0.4){P.push({t:c});c+=pp}
+ let t=rand(r,0.2,1.2);while(t<DUR+0.4){beats.push({t,kind:'e',rr:vr});t+=vr}return{beats,P}},
+ ciri:['P dan QRS masing-masing teratur tapi tidak berhubungan (disosiasi AV)','Laju atrium lebih cepat dari laju ventrikel','Irama lolos lambat, sering QRS lebar'],kunci:'Tandai P dengan kaliper: jaraknya teratur dan “berjalan menembus” QRS dan T.',klin:'Umumnya butuh pacu jantung. Nilai stabilitas hemodinamik segera.',prd:'Berubah-ubah, P tidak berhubungan dengan QRS',warn:1},
+{id:'pvc',g:'Ventrikel',n:'Kontraksi ventrikel prematur (PVC)',make:r=>{const s=sinus(r,rand(r,68,84));const idx=[2+Math.floor(r()*2)];if(r()<0.5)idx.push(idx[0]+3);
+ for(const k of idx)if(k<s.beats.length-1){const b=s.beats[k];b.t=s.beats[k-1].t+b.rr*0.55;b.kind='v';s.P[k]=null}s.P=s.P.filter(Boolean);return s},
+ ciri:['Irama dasar sinus diselingi kompleks lebar yang datang lebih awal','Tidak ada P sebelum kompleks prematur','T berlawanan arah, diikuti jeda kompensasi penuh'],kunci:'Cari denyut yang “aneh dan terlalu cepat datang” di tengah irama yang rapi.',prd:'Normal pada denyut sinus'},
+{id:'stemi',g:'Iskemia & elektrolit',n:'ST elevasi (pola STEMI)',make:r=>sinus(r,rand(r,70,98),{b:{st:rand(r,0.28,0.42),tA:0.5}}),
+ ciri:['Segmen ST naik ≥ 1 mm dari garis isoelektrik di titik J','ST cembung menyatu dengan T','Bermakna bila di ≥ 2 lead yang bersebelahan'],kunci:'Tarik garis dari segmen PR ke titik J. ST di atas garis itu = elevasi. Di lead II, pikirkan dinding inferior.',klin:'Konfirmasi dengan EKG 12 lead segera dan aktifkan jalur reperfusi sesuai protokol setempat.',std:'ST elevasi',warn:1},
+{id:'hyperk',g:'Iskemia & elektrolit',n:'Hiperkalemia (T runcing)',make:r=>sinus(r,rand(r,62,85),{qrs:0.1,pA:0.07,b:{tA:0.85,tSig:0.028}}),
+ ciri:['Gelombang T tinggi, sempit, dan runcing (tented)','P mendatar, PR memanjang, QRS melebar seiring kalium naik'],kunci:'T lebih tinggi dari R atau berbentuk tenda simetris? Cek kalium.',klin:'Hiperkalemia dengan perubahan EKG adalah kegawatan: periksa kalium dan lindungi jantung sesuai protokol.',std:'T tinggi dan runcing',warn:1},
+{id:'asys',g:'Ventrikel',n:'Asistol',make:r=>({beats:[],P:[]}),
+ ciri:['Garis hampir datar tanpa aktivitas listrik','Pastikan bukan lead lepas atau gain terlalu kecil: cek di lebih dari satu lead'],kunci:'Garis datar: cek pasien, sambungan lead, dan gain sebelum menyimpulkan.',klin:'Henti jantung, irama tidak dapat didefibrilasi: RJP dan epinefrin sesuai protokol.',pd:'Tidak ada',prd:'Tidak ada',std:'Tidak ada',warn:1}
+];
+function build1(id,seed){const r=mul(seed),s=RH.find(x=>x.id===id).make(r);s.base=s.base||'flat';s.wph=r()*6.3;s.seed=seed;s.id=id;return s}
+
+const grid=(id,W,H)=>`<defs><pattern id="${id}a" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0V1H0" fill="none" stroke="var(--minor)" stroke-width="0.08"/></pattern>
+<pattern id="${id}b" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="url(#${id}a)"/><path d="M5 0V5H0" fill="none" stroke="var(--major)" stroke-width="0.2"/></pattern></defs>
+<rect width="${W}" height="${H}" fill="var(--paper)"/><rect width="${W}" height="${H}" fill="url(#${id}b)"/>`;
+const poly=(pts,w=0.32)=>`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--trace)" stroke-width="${w}" stroke-linejoin="round"/>`;
+function svgStrip(s,dur=DUR,h=40){
+  const id='g'+(uid++),r=mul(s.seed*7+1),W=dur*25,y0=h*0.58,pts=[];
+  for(let t=0;t<=dur;t+=0.004){const v=signal(s,t,r);pts.push((t*25).toFixed(2)+','+Math.max(1,Math.min(h-1,y0-v*10)).toFixed(2))}
+  return `<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="Strip EKG lead II ${dur} detik">${grid(id,W,h)}${poly(pts)}<g class="cg"></g></svg>`;
+}
+function meas1(s){
+  const R=byId1[s.id],B=s.beats.filter(b=>b.t>0&&b.t<DUR),rr=[];for(let i=1;i<B.length;i++)rr.push(B[i].t-B[i-1].t);
+  const mean=rr.reduce((a,b)=>a+b,0)/(rr.length||1),cv=rr.length?Math.sqrt(rr.reduce((a,b)=>a+(b-mean)**2,0)/rr.length)/mean:0;
+  const vr=rr.length?Math.round(60/mean):0;
+  let reg=!B.length?'Tidak ada kompleks':cv>0.12?'Tidak teratur':'Teratur';
+  if(s.id==='pvc')reg='Teratur, diselingi denyut prematur';if(s.id==='mob1')reg='Tidak teratur berkelompok';if(s.id==='mob2')reg='Teratur dengan denyut hilang';
+  const Ps=s.P.filter(p=>p.t>0&&p.t<DUR);let pd=R.pd;
+  if(!pd){if(Ps.length>1){const ar=Math.round(60*(Ps.length-1)/(Ps[Ps.length-1].t-Ps[0].t));pd=Ps.length>B.length?`Ada, lebih banyak dari QRS (laju atrium ±${ar}/menit)`:'Ada, satu P sebelum setiap QRS'}else pd='Tidak terlihat'}
+  if(s.base==='flut')pd=`Gelombang F ±300/menit, konduksi ${s.ratio}:1`;
+  const prs=[...new Set(B.filter(b=>b.pr).map(b=>Math.round(b.pr*1000)))];
+  const prd=R.prd||(prs.length?prs.map(x=>x+' ms').join(', '):'Tidak dapat diukur');
+  const q=B.some(b=>b.kind!=='n')?(B.every(b=>b.kind!=='n')?'±140 ms, lebar':'Sempit, kecuali denyut prematur ±140 ms (lebar)'):B.length?Math.round((B[0].qrs||0.08)*1000)+' ms'+((B[0].qrs||0.08)>=0.12?', lebar':', sempit'):'Tidak ada';
+  return[['Laju ventrikel',B.length?`${vr}/menit (${B.length} QRS dalam 6 detik)`:'Tidak ada'],['Irama',reg],['Gelombang P',pd],['Interval PR',prd],['Lebar QRS',q],['ST dan T',R.std||(B.some(b=>b.kind!=='n')?'T berlawanan arah QRS pada kompleks lebar':'Tidak tampak kelainan')]];
+}
+
+/* ================= 12-lead ECG ================= */
+const LEADS=['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'];
+const ANG={I:0,II:60,III:120,aVR:-150,aVL:-30,aVF:90};
+const PRE={V1:[0,.2,1.0,.12],V2:[0,.4,1.4,.5],V3:[0,.8,.9,.5],V4:[0,1.3,.5,.45],V5:[.06,1.4,.25,.35],V6:[.07,1.1,.1,.28]};
+function base12(r,o={}){
+  const ax=o.axis??rand(r,25,75),qrs=o.qrs||0.085,tAx=o.tAx??45,L={};
+  for(const l of LEADS){const j=()=>rand(r,0.9,1.1);
+    if(l in ANG){const c=cs(ax-ANG[l]);L[l]={q:c>0.3&&/^(I|aVL|II|aVF)$/.test(l)?0.06:0,r:((1+c)/2)**2+0.04,s:((1-c)/2)**2*0.9+0.03,t:0.3*cs(tAx-ANG[l]),p:0.13*cs(55-ANG[l])}}
+    else{const[q,R,S,T]=PRE[l];L[l]={q,r:R*j(),s:S*j(),t:T*j(),p:l==='V1'?0.06:0.09}}
+    L[l].st=0;L[l].pr=0;
+  }
+  const rate=o.rate??rand(r,62,92),rr=60/rate,beats=[];let t=rand(r,0.2,0.2+rr);
+  while(t<10.5){const x=rr*(1+(r()-0.5)*0.04);beats.push({t,rr:x});t+=x}
+  return{L,beats,qrs,ax,pr:o.pr||0.16,rate};
+}
+function w12(x,b,d,S){
+  const q=S.qrs,k=q/0.085,rr=b.rr;let v=0;const pc=-q/2-S.pr+0.05;
+  v+=G(x,pc,0.022,d.p);
+  if(d.pr)v+=d.pr*sg((x-pc-0.05)/0.005)*(1-sg((x+q/2)/0.005));
+  if(d.c)for(const[m,s,a]of d.c)v+=G(x,m,s,a);
+  else v+=G(x,-0.022*k,0.007*k,-d.q)+G(x,0,0.009*k,d.r)+G(x,0.022*k,0.008*k,-d.s);
+  const tc=q/2+0.2*Math.sqrt(rr)+0.03,ts=d.ts||(0.035*Math.sqrt(rr)+0.012);
+  v+=G(x,tc,ts,d.t);
+  if(d.st)v+=d.st*sg((x-q/2)/0.006)*(1-sg((x-tc-ts)/0.02));
+  return v;
+}
+function sig12(S,l,t,r){let v=0.03*Math.sin(2*Math.PI*0.2*t+S.wph+LEADS.indexOf(l))+(r()-0.5)*0.012;
+  for(const b of S.beats)if(Math.abs(t-b.t)<1)v+=w12(t-b.t,b,S.L[l],S);return v}
+const setL=(S,o)=>{for(const[ls,f]of Object.entries(o))for(const l of ls.split(','))Object.assign(S.L[l],typeof f==='function'?f(S.L[l]):f)};
+function discordant(S){for(const l of LEADS){const d=S.L[l],net=d.c.reduce((a,c)=>a+c[2],0);
+  if(Math.abs(net)<0.3){d.st=0;d.t=0.08}else if(net>0){d.st=-0.1;d.t=-0.3}else{d.st=0.15;d.t=0.35}}}
+
+const C12=[
+{id:'n12',g:'Dasar',n:'EKG 12 lead normal',lead:'Semua',make:r=>base12(r),
+ ciri:['Irama sinus 60–100/menit, aksis −30° sampai +90°','QRS < 120 ms, progresi R di V1–V6 baik (transisi di V3–V4)','Tidak ada ST elevasi atau depresi bermakna; T tegak kecuali aVR (dan kadang V1, III)'],kunci:'Kenali yang normal dulu: aVR selalu negatif, V1 didominasi S, V6 didominasi R.',std:'Normal'},
+{id:'lad',g:'Aksis',n:'Deviasi aksis kiri',lead:'I, II, aVF',make:r=>base12(r,{axis:rand(r,-65,-40),qrs:0.095}),
+ ciri:['Lead I positif, aVF negatif, dan lead II juga negatif','Aksis lebih negatif dari −30°'],kunci:'I naik, aVF turun: lihat lead II. Lead II negatif berarti deviasi aksis kiri.',klin:'Tanpa sebab lain (infark inferior, LVH, pacu jantung), pola ini paling sering karena blok fasikular anterior kiri (LAFB).',std:'Normal'},
+{id:'rad',g:'Aksis',n:'Deviasi aksis kanan',lead:'I, aVF',make:r=>{const S=base12(r,{axis:rand(r,110,140),tAx:60});setL(S,{V6:d=>({s:d.s+0.35}),V5:d=>({s:d.s+0.3})});return S},
+ ciri:['Lead I negatif, aVF positif','Aksis lebih dari +90°'],kunci:'Lead I dan aVF “saling menjauh” (I turun, aVF naik) berarti aksis kanan.',klin:'Pikirkan hipertrofi ventrikel kanan, emboli paru, penyakit paru kronik, atau blok fasikular posterior kiri. Bisa normal pada orang muda yang kurus.',std:'Normal'},
+{id:'rbbb',g:'Konduksi',n:'Blok cabang berkas kanan (RBBB)',lead:'V1, V2, I, V6',make:r=>{const S=base12(r,{qrs:0.13});
+  const lat=d=>({c:[[-0.03,0.007,-d.q],[-0.008,0.01,d.r],[0.016,0.008,-d.s*0.3],[0.05,0.02,-0.35]]});
+  setL(S,{V1:{c:[[-0.03,0.011,0.25],[0.005,0.012,-0.45],[0.05,0.017,0.9]],t:-0.2},V2:{c:[[-0.03,0.011,0.35],[0.005,0.012,-0.7],[0.05,0.017,0.6]],t:-0.12},V3:{t:-0.03},'I,aVL,V5,V6':lat});return S},
+ ciri:['QRS ≥ 120 ms','Pola rSR′ (“telinga kelinci”) di V1–V2','Gelombang S lebar dan landai di I, aVL, V5, V6','T terbalik di V1–V3 adalah perubahan sekunder'],kunci:'QRS lebar? Lihat V1. Defleksi akhir ke atas (R′) di V1 = RBBB.',std:'T terbalik sekunder di V1–V3'},
+{id:'lbbb',g:'Konduksi',n:'Blok cabang berkas kiri (LBBB)',lead:'V1, V6, I, aVL',make:r=>{const S=base12(r,{qrs:0.15,axis:rand(r,-20,30)});
+  const pos=a=>({c:[[-0.02,0.026,0.85*a],[0.035,0.026,1.0*a]]}),neg=a=>({c:[[-0.045,0.01,0.08],[0.015,0.035,-a]]});
+  setL(S,{I:pos(0.8),aVL:pos(0.7),V5:pos(1.2),V6:pos(1.0),II:{c:[[0,0.035,0.5]]},III:neg(0.4),aVF:{c:[[0,0.035,0.15]]},aVR:neg(0.7),V1:neg(1.3),V2:neg(1.9),V3:neg(1.6),V4:{c:[[-0.02,0.03,0.5],[0.04,0.03,-0.8]]}});
+  discordant(S);return S},
+ ciri:['QRS ≥ 120 ms','V1: QS atau rS lebar dan dalam','I, aVL, V5, V6: R lebar berlekuk (“M”), tanpa gelombang q septal','ST dan T berlawanan arah dengan QRS (diskordan)'],kunci:'QRS lebar dengan defleksi akhir ke bawah di V1 = LBBB. Jangan baca ST seperti biasa: pakai kriteria Sgarbossa bila curiga infark.',klin:'LBBB baru dengan gejala iskemik perlu dinilai sebagai kemungkinan sindrom koroner akut.',std:'ST–T diskordan (sekunder)'},
+{id:'lvh',g:'Hipertrofi',n:'Hipertrofi ventrikel kiri (LVH)',lead:'V1, V5, V6, aVL',make:r=>{const S=base12(r,{axis:rand(r,0,35)});
+  setL(S,{V5:{r:rand(r,2.6,3.0)},V6:{r:rand(r,1.9,2.3)},V4:{r:2.0},V1:{s:rand(r,1.8,2.1)},V2:{s:rand(r,2.3,2.7)},V3:{s:1.6},aVL:{r:1.15},'I,aVL,V5,V6':{st:-0.08,t:-0.25}});return S},
+ ciri:['Kriteria Sokolow-Lyon: S V1 + R V5 atau V6 ≥ 35 mm','R aVL ≥ 11 mm juga mendukung','Pola strain: ST depresi landai dan T terbalik asimetris di lead lateral'],kunci:'Ukur S di V1 dan R di V5 dengan kaliper atau kotak kecil, jumlahkan. Gelombang yang saling menumpuk dengan baris atas adalah tanda tegangan tinggi.',klin:'Sering pada hipertensi lama dan stenosis aorta. Konfirmasi dengan ekokardiografi.',std:'Strain: ST depresi dan T terbalik di I, aVL, V5, V6'},
+{id:'inf',g:'Infark',n:'STEMI inferior',lead:'II, III, aVF',make:r=>{const S=base12(r,{rate:rand(r,58,85)});const e=rand(r,0.18,0.3);
+  setL(S,{II:d=>({st:e*0.8,t:d.t+0.2}),III:d=>({st:e*1.2,t:0.45}),aVF:d=>({st:e,t:d.t+0.25}),I:{st:-0.08},aVL:{st:-0.18,t:-0.15}});return S},
+ ciri:['ST elevasi di II, III, aVF (biasanya III > II)','Depresi ST resiprokal di aVL dan I'],kunci:'ST naik di tiga lead bawah + aVL turun = inferior. ST elevasi III > II mengarah ke RCA.',klin:'Rekam V4R untuk menilai keterlibatan ventrikel kanan; hati-hati dengan nitrat bila ada infark ventrikel kanan. Aktifkan jalur reperfusi.',std:'ST elevasi inferior, depresi resiprokal aVL',warn:1},
+{id:'ant',g:'Infark',n:'STEMI anterior',lead:'V1–V4',make:r=>{const S=base12(r,{rate:rand(r,75,100)});const e=rand(r,0.25,0.4);
+  setL(S,{V1:d=>({st:e*0.5,r:d.r*0.5}),V2:d=>({st:e,t:0.8,r:d.r*0.5}),V3:d=>({st:e,t:0.75,r:d.r*0.6}),V4:{st:e*0.7,t:0.65},V5:{st:0.08},III:{st:-0.06},aVF:{st:-0.04}});return S},
+ ciri:['ST elevasi di V1–V4 (anteroseptal)','R kecil atau hilang di V1–V3 (progresi R buruk)','T tinggi menyatu dengan ST'],kunci:'ST naik berderet di sadapan dada kanan-tengah = wilayah LAD.',klin:'Oklusi LAD proksimal berisiko luas. Aktifkan jalur reperfusi segera.',std:'ST elevasi V1–V4',warn:1},
+{id:'lat',g:'Infark',n:'STEMI lateral',lead:'I, aVL, V5, V6',make:r=>{const S=base12(r);const e=rand(r,0.15,0.25);
+  setL(S,{I:{st:e,t:0.4},aVL:{st:e*1.1,t:0.35},V5:{st:e,t:0.55},V6:{st:e,t:0.5},III:{st:-0.18,t:-0.1},aVF:{st:-0.1},II:{st:-0.02}});return S},
+ ciri:['ST elevasi di I, aVL, V5, V6','Depresi ST resiprokal di III dan aVF'],kunci:'ST naik di lead “kiri” (I, aVL, V5, V6) dan turun di III = lateral.',klin:'ST elevasi di aVL bisa halus; jangan lewatkan depresi resiprokal di inferior.',std:'ST elevasi lateral, depresi resiprokal inferior',warn:1},
+{id:'post',g:'Infark',n:'Infark posterior',lead:'V1–V3',make:r=>{const S=base12(r);
+  setL(S,{V1:{r:0.75,s:0.4,st:-0.15,t:0.35},V2:{r:1.3,s:0.6,st:-0.25,t:0.45},V3:{r:1.3,s:0.5,st:-0.2}});return S},
+ ciri:['Depresi ST horizontal di V1–V3','R tinggi dan lebar di V1–V2 (R/S > 1)','T tegak di V1–V2'],kunci:'Bayangan cermin: depresi ST + R tinggi di V1–V3 adalah ST elevasi + Q dari dinding belakang.',klin:'Rekam V7–V9; ST elevasi ≥ 0,5 mm di sana memastikan STEMI posterior.',std:'Depresi ST V1–V3',warn:1},
+{id:'isch',g:'Infark',n:'Iskemia subendokardial (ST depresi)',lead:'II, III, aVF, V4–V6',make:r=>{const S=base12(r,{rate:rand(r,90,110)});
+  setL(S,{'II,III,aVF,V4,V5,V6':d=>({st:-rand(r,0.1,0.16),t:d.t*0.3}),'I,V3':{st:-0.06},aVR:{st:0.1}});return S},
+ ciri:['ST depresi horizontal atau downsloping ≥ 0,5 mm di beberapa lead','Sering disertai ST elevasi di aVR','Tidak menunjuk ke satu wilayah arteri'],kunci:'ST turun luas + aVR naik: pikirkan iskemia difus (penyakit tiga pembuluh atau stenosis left main), bukan STEMI per wilayah.',klin:'Tangani sebagai sindrom koroner akut tanpa ST elevasi; nilai troponin dan klinis.',std:'ST depresi difus, ST elevasi aVR',warn:1},
+{id:'peri',g:'Lainnya',n:'Perikarditis akut',lead:'Hampir semua',make:r=>{const S=base12(r,{rate:rand(r,90,108)});
+  setL(S,{'I,II,aVF,V2,V3,V4,V5,V6':{st:0.12,pr:-0.05},'III,aVL':{st:0.05},aVR:{st:-0.1,pr:0.06}});return S},
+ ciri:['ST elevasi cekung (concave) yang luas, tidak sesuai satu wilayah arteri','Depresi segmen PR, sedangkan aVR menunjukkan PR elevasi','Tidak ada depresi ST resiprokal (kecuali aVR dan V1)'],kunci:'ST naik di mana-mana dengan bentuk “senyum” dan PR turun = perikarditis.',klin:'Bedakan dari STEMI: STEMI mengikuti wilayah, berbentuk cembung, dan punya depresi resiprokal.',std:'ST elevasi difus cekung, PR depresi'},
+{id:'hk12',g:'Lainnya',n:'Hiperkalemia',lead:'V2–V4',make:r=>{const S=base12(r,{qrs:0.11});
+  for(const l of LEADS){const d=S.L[l];d.p*=0.4;d.ts=0.028}
+  setL(S,{V2:{t:1.1},V3:{t:1.2},V4:{t:1.0},V5:{t:0.75},V6:{t:0.55},'I,II,aVF':d=>({t:d.t*2.4})});S.pr=0.2;return S},
+ ciri:['T tinggi, sempit, runcing, simetris, paling jelas di V2–V4','P mengecil atau hilang, PR memanjang','QRS melebar pada kadar lebih tinggi'],kunci:'T lebih tinggi dari R di sadapan dada = curigai kalium tinggi.',klin:'Periksa kalium segera; perubahan EKG menandakan kegawatan.',std:'T runcing',warn:1}
+];
+const byId1=Object.fromEntries(RH.map(x=>[x.id,x])),byId12=Object.fromEntries(C12.map(x=>[x.id,x]));
+function build12(id,seed){const r=mul(seed),S=byId12[id].make(r);S.wph=r()*6.3;S.seed=seed;S.id=id;return S}
+function svg12(S){
+  const id='g'+(uid++),W=250,RH_=34,H=RH_*4,r=mul(S.seed*13+5),rows=[['I','aVR','V1','V4'],['II','aVL','V2','V5'],['III','aVF','V3','V6']];
+  const line=(l,t0,t1,x0,y0)=>{const p=[];for(let t=t0;t<=t1+1e-9;t+=0.004)p.push((x0+(t-t0)*25).toFixed(2)+','+Math.max(0.4,Math.min(H-0.4,y0-sig12(S,l,t,r)*10)).toFixed(2));return poly(p,0.26)};
+  const lab=(t,x,y)=>`<text x="${x}" y="${y}">${t}</text>`;
+  let out='',txt='';
+  rows.forEach((row,i)=>row.forEach((l,c)=>{const y0=i*RH_+RH_*0.55;out+=line(l,c*2.5,(c+1)*2.5,c*62.5,y0);txt+=lab(l,c*62.5+1.5,i*RH_+5);
+    if(c)out+=`<path d="M${c*62.5} ${y0-4}v8" stroke="var(--trace)" stroke-width="0.3"/>`}));
+  out+=line('II',0,10,0,3*RH_+RH_*0.55);txt+=lab('II',1.5,3*RH_+5);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="EKG 12 lead 10 detik">${grid(id,W,H)}${out}<g font-size="3.2" font-weight="700" font-family="Public Sans,sans-serif" fill="var(--ink)" stroke="var(--paper)" stroke-width="0.8" paint-order="stroke">${txt}</g><g class="cg"></g></svg>`;
+}
+function meas12(S){const C=byId12[S.id],a=Math.round(S.ax);
+  return[['Laju',`${Math.round(S.rate)}/menit, irama sinus`],['Aksis',`±${a}° (${a<-30?'deviasi kiri':a>90?'deviasi kanan':'normal'})`],['Interval PR',Math.round(S.pr*1000)+' ms'],
+   ['Lebar QRS',Math.round(S.qrs*1000)+' ms'+(S.qrs>=0.12?', lebar':', sempit')],['ST dan T',C.std],['Lead kunci',C.lead]]}
+
+/* ================= shared UI ================= */
+function caliper(box,out){
+  const svg=box.querySelector('svg'),g=svg.querySelector('.cg'),H=svg.viewBox.baseVal.height;let xs=[];
+  const draw=()=>{g.innerHTML=xs.map(x=>`<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="var(--acc)" stroke-width="0.3" stroke-dasharray="1 0.6"/>`).join('');
+   if(xs.length===2){const ms=Math.round(Math.abs(xs[1]-xs[0])*40),bpm=ms?Math.round(60000/ms):0;
+    out.innerHTML=`Kaliper: <b>${ms} ms</b> (${(ms/40).toFixed(1)} kotak kecil)${bpm?` · bila ini jarak RR, laju <b>${bpm}/menit</b>`:''}. Ketuk lagi untuk ukur ulang.`}
+   else if(xs.length===1)out.textContent='Kaliper: ketuk titik kedua.';
+   else out.textContent='Kaliper: ketuk dua titik pada strip untuk mengukur jarak (ms) dan laju.'};
+  svg.addEventListener('pointerdown',e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+   if(xs.length>=2)xs=[];xs.push(+p.x.toFixed(2));draw()});
+  draw();
+}
+const info=R=>`<ul>${R.ciri.map(c=>`<li>${esc(c)}</li>`).join('')}</ul><div class="key"><b>Kunci cepat.</b> ${esc(R.kunci)}</div>${R.klin?`<p class="${R.warn?'warn':''}">${esc(R.klin)}</p>`:''}`;
+const dl=rows=>`<dl class="m">${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+
+function Quiz(p,box,cfg){
+  box.innerHTML=`<div class="card"><div class="qhead"><h2>${esc(cfg.q)}</h2><span>${esc(cfg.meta)}</span></div>
+   <div class="scroll"><div class="strip ${cfg.cls||''}" id="${p}strip"></div></div><p class="cal" id="${p}cal"></p>
+   <div class="opts" id="${p}opts"></div><div class="fb" id="${p}fb" hidden></div></div>
+   <aside class="card"><h3>Progres ${esc(cfg.label)}</h3><div class="kpis">
+    <div><div class="big" id="${p}acc">–</div><small>akurasi</small></div><div><div class="big" id="${p}time">–</div><small>rata-rata detik per soal</small></div>
+    <div><div class="big" id="${p}n">0</div><small>soal dikerjakan</small></div><div><div class="big" id="${p}streak">0</div><small>benar berturut-turut (terbaik <span id="${p}best">0</span>)</small></div></div>
+    <h3>Penguasaan per diagnosis</h3><div class="bars" id="${p}mastery"></div>
+    <p class="note">Soal berikutnya lebih sering memilih diagnosis yang akurasinya masih rendah. Data tersimpan di browser ini saja.</p>
+    <button id="${p}reset">Hapus progres</button></aside>`;
+  const el=s=>document.getElementById(p+s),L=cfg.list,by=Object.fromEntries(L.map(x=>[x.id,x]));
+  const blank=()=>({s:{},n:0,c:0,time:0,streak:0,best:0});let st=blank(),Q=null;
+  try{const x=JSON.parse(localStorage.getItem(cfg.key));if(x&&x.s)st=x}catch(e){}
+  const save=()=>{try{localStorage.setItem(cfg.key,JSON.stringify(st))}catch(e){}};
+  function pick(){const w=L.map(x=>{const a=st.s[x.id]||{n:0,c:0};return 1+3*(1-(a.c+1)/(a.n+2))});
+    let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while((r-=w[i])>0&&i<w.length-1)i++;
+    return Q&&L[i].id===Q.id&&Math.random()<0.7?pick():L[i].id}
+  function next(){const id=pick(),s=cfg.build(id,Math.floor(Math.random()*1e9));
+    const others=L.filter(x=>x.id!==id).sort(()=>Math.random()-0.5).slice(0,3).map(x=>x.id);
+    Q={id,s,opts:[id,...others].sort(()=>Math.random()-0.5),t0:performance.now(),done:false};
+    el('strip').innerHTML=cfg.render(s);caliper(el('strip'),el('cal'));
+    el('opts').innerHTML=Q.opts.map((o,i)=>`<button data-o="${o}"><kbd>${i+1}</kbd>${esc(by[o].n)}</button>`).join('');el('fb').hidden=true}
+  function answer(o){if(!Q||Q.done)return;Q.done=true;const ok=o===Q.id,sec=(performance.now()-Q.t0)/1000;
+    const a=st.s[Q.id]||(st.s[Q.id]={n:0,c:0});a.n++;if(ok)a.c++;st.n++;if(ok)st.c++;st.time+=Math.min(sec,180);
+    st.streak=ok?st.streak+1:0;st.best=Math.max(st.best,st.streak);save();
+    for(const b of el('opts').querySelectorAll('button')){if(b.dataset.o===Q.id)b.classList.add('right');else if(b.dataset.o===o)b.classList.add('wrong');b.disabled=true}
+    const R=by[Q.id];
+    el('fb').innerHTML=`<p class="verdict ${ok?'ok':'no'}">${ok?'Tepat':'Belum tepat'} · ${sec.toFixed(1)} detik</p><p>${ok?'':'Jawaban yang benar: '}<b>${esc(R.n)}</b></p>
+     ${dl(cfg.meas(Q.s))}${info(R)}<button class="pri" data-next>Soal berikutnya (Enter)</button>`;
+    el('fb').hidden=false;el('fb').querySelector('[data-next]').focus({preventScroll:true});stats()}
+  function stats(){el('acc').textContent=st.n?Math.round(100*st.c/st.n)+'%':'–';el('time').textContent=st.n?(st.time/st.n).toFixed(1):'–';
+    el('n').textContent=st.n;el('streak').textContent=st.streak;el('best').textContent=st.best;
+    el('mastery').innerHTML=L.map(x=>{const a=st.s[x.id]||{n:0,c:0},pc=a.n?Math.round(100*a.c/a.n):0;
+     return `<div class="bar"><div class="t"><div class="f ${pc>=80&&a.n>=3?'hi':''}" style="width:${pc}%"></div><div class="l">${esc(x.n)}</div></div><div class="n">${a.n?pc+'%':'–'}</div></div>`}).join('')}
+  el('opts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(b.dataset.o)});
+  el('fb').addEventListener('click',e=>{if(e.target.closest('[data-next]'))next()});
+  let armed=0;el('reset').addEventListener('click',e=>{const b=e.currentTarget;if(!armed){armed=1;b.textContent='Yakin? Klik lagi untuk menghapus';setTimeout(()=>{armed=0;b.textContent='Hapus progres'},4000);return}
+    st=blank();save();stats();armed=0;b.textContent='Hapus progres'});
+  next();stats();
+  return{key(e){if(!Q)return;if(!Q.done&&/^[1-4]$/.test(e.key))answer(Q.opts[+e.key-1]);else if(Q.done&&(e.key==='Enter'||e.key==='n')){e.preventDefault();next()}}};
+}
+function Atlas(listEl,detEl,cfg){
+  const by=Object.fromEntries(cfg.list.map(x=>[x.id,x]));let cur=cfg.list[0].id,seed=11;
+  function list(){const gs=[...new Set(cfg.list.map(x=>x.g))];
+    listEl.innerHTML=gs.map(g=>`<h4>${esc(g)}</h4>`+cfg.list.filter(x=>x.g===g).map(x=>`<button data-a="${x.id}" aria-pressed="${x.id===cur}">${esc(x.n)}</button>`).join('')).join('')}
+  function show(){const R=by[cur],s=cfg.build(cur,seed);
+    detEl.innerHTML=`<div class="row"><h2 style="margin:0">${esc(R.n)}</h2><button data-new>Contoh lain</button></div>
+    <div class="scroll" style="margin-top:12px"><div class="strip ${cfg.cls||''}">${cfg.render(s)}</div></div><p class="cal"></p>${info(R)}${dl(cfg.meas(s))}`;
+    caliper(detEl.querySelector('.strip'),detEl.querySelector('.cal'));snap()}
+  listEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.a;seed=11;list();show()});
+  detEl.addEventListener('click',e=>{if(e.target.closest('[data-new]')){seed=Math.floor(Math.random()*1e9);show()}});
+  return{get:()=>({cur,seed}),set(d){if(d&&by[d.cur]){cur=d.cur;seed=d.seed||11}list();show()}};
+}
+
+/* ================= learn ================= */
+function beatDiagram(){
+  const s={beats:[{t:0.5,kind:'n',rr:0.8,qrs:0.08,pr:0.16}],P:[{t:0.5-0.04-0.16+0.05}],base:'flat',wph:0,seed:3,id:'sinus'};
+  const sv=svgStrip(s,1.2,30).replace('stroke-width="0.32"','stroke-width="0.22"');
+  const y=30*0.58,on=0.5-0.04,pOn=on-0.16,tc=0.04+0.2*Math.sqrt(0.8)+0.03+0.5,te=tc+2.4*(0.035*Math.sqrt(0.8)+0.012);
+  const X=t=>(t*25).toFixed(2),br=(a,b,yy,l)=>`<path d="M${X(a)} ${yy-0.6}V${yy}H${X(b)}V${yy-0.6}" fill="none" stroke="var(--acc)" stroke-width="0.18"/><text x="${((+X(a)+ +X(b))/2).toFixed(2)}" y="${yy+1.6}" text-anchor="middle">${l}</text>`;
+  const lab=`<g font-size="1.4" font-family="Public Sans,sans-serif" font-weight="700" fill="var(--ink)">
+  <text x="${X(0.5-0.04-0.16+0.05)}" y="${y-3}" text-anchor="middle">P</text>
+  <text x="${(+X(0.5)+0.9).toFixed(2)}" y="${y-10}">R</text><text x="${X(0.462)}" y="${y+2.6}" text-anchor="middle">Q</text><text x="${X(0.54)}" y="${y+3.8}" text-anchor="middle">S</text>
+  <text x="${X(tc)}" y="${y-4.6}" text-anchor="middle">T</text>
+  ${br(pOn,on,y+5,'PR')}${br(on+0.08,tc-0.07,y+5,'ST')}${br(on,on+0.08,y+7.8,'QRS')}${br(on,te,y+10.6,'QT')}</g>`;
+  $('#beat').innerHTML=sv.replace('<g class="cg"></g>',lab);
+}
+const STEPS=[['Laju','Teratur: 300 ÷ kotak besar antar R. Tidak teratur: jumlah QRS dalam 6 detik × 10. Normal 60–100.'],
+['Irama','Ukur beberapa RR dengan kaliper. Sama semua, berpola, atau acak sama sekali?'],
+['Gelombang P','Ada? Satu P untuk setiap QRS? Tegak di lead II? Lebih banyak P daripada QRS berarti ada blok.'],
+['Interval PR','120–200 ms (3–5 kotak kecil). Panjang dan konstan, makin panjang, atau berubah-ubah?'],
+['Lebar QRS','< 120 ms berarti sempit (supraventrikular). ≥ 120 ms berarti lebar: lihat V1 untuk membedakan RBBB dan LBBB.'],
+['Segmen ST dan T','Bandingkan dengan garis PR. Elevasi atau depresi di lead mana? Kelompokkan per wilayah.'],
+['Interval QT','Ukur QT, koreksi dengan Bazett. QT lebih dari separuh RR patut dicurigai memanjang.'],
+['Aksis (EKG 12 lead)','Lihat QRS di lead I dan aVF, lalu lead II bila perlu. Tabel di bawah merangkum caranya.']];
+$('#steps').innerHTML=STEPS.map(([a,b])=>`<li><div><b>${esc(a)}</b><span>${esc(b)}</span></div></li>`).join('');
+const CI=['cBig','cSmall','cQRS','cQT','cRR'];
+function calc(){const v=i=>parseFloat($('#'+i).value);
+  const f=(x,o)=>$('#'+o).textContent=isFinite(x)&&x>0?Math.round(x)+'/menit':'–';
+  f(300/v('cBig'),'oBig');f(1500/v('cSmall'),'oSmall');f(v('cQRS')*10,'oQRS');
+  const q=v('cQT')/Math.sqrt(v('cRR')/1000);$('#oQTc').textContent=isFinite(q)&&q>0?`QTc ${Math.round(q)} ms`+(q>=460?' · memanjang':q>=450?' · batas atas':''):'–';snap()}
+CI.forEach(i=>$('#'+i).addEventListener('input',calc));
+
+/* ================= clinical cases ================= */
+const VS=(TD,Nadi,Napas,SpO2,Kesadaran,x={})=>({TD,Nadi,Napas,SpO2,Kesadaran,...x});
+const ARREST={TD:'—',Nadi:'—',Napas:'—',SpO2:'—',Kesadaran:'Tidak responsif'};
+const VFQ=(roscVit)=>({txt:'Tiba-tiba monitor berbunyi. Pasien tidak responsif dan nadi karotis tidak teraba.',ecg:['1','vf'],vit:ARREST,q:'Irama apa ini dan apa tindakan Anda?',o:[
+  {t:'Fibrilasi ventrikel: RJP dan defibrilasi segera',s:2,fb:'Tepat. Kejut listrik secepatnya, lanjutkan RJP 2 menit setelah tiap kejut, lalu nilai ulang irama.',vit:roscVit},
+  {t:'Takikardia ventrikel: kardioversi tersinkron',s:0,fb:'Ini VF tanpa nadi. Mesin tidak bisa menyinkronkan pada VF, jadi gunakan defibrilasi tidak tersinkron.',vit:roscVit},
+  {t:'Asistol: RJP dan epinefrin tanpa kejut',s:0,fb:'Gelombangnya kacau, bukan datar. VF adalah irama yang dapat dikejut, dan menunda kejut menurunkan peluang hidup.',vit:roscVit},
+  {t:'Artefak: periksa ulang elektroda dulu',s:0,fb:'Pasien tidak responsif dan tanpa nadi. Selalu nilai pasien: ini henti jantung.',vit:roscVit}]});
+const CASES=[
+{id:'k-inf',t:'Nyeri dada subuh',tag:'STEMI · 12 lead',ring:'Pria 58 tahun datang ke IGD dengan nyeri dada kiri seperti ditindih sejak 1 jam, keringat dingin, dan mual. Perokok, hipertensi.',vit:VS('96/60',54,20,'95%','Compos mentis'),
+ stages:[
+ {txt:'EKG 12 lead direkam dalam 10 menit pertama.',ecg:['12','inf'],q:'Apa interpretasi EKG ini?',o:[
+  {t:'STEMI inferior',s:2,fb:'Tepat. ST elevasi di II, III, aVF dengan depresi resiprokal di aVL.'},
+  {t:'Perikarditis akut',s:0,fb:'Perikarditis memberi ST elevasi difus tanpa resiprokal. Di sini elevasi hanya di inferior dan aVL justru turun.'},
+  {t:'Iskemia subendokardial',s:0,fb:'Kelainan utama di sini adalah ST elevasi, bukan depresi.'},
+  {t:'EKG normal',s:0,fb:'Perhatikan segmen ST di II, III, dan aVF dibandingkan garis PR.'}]},
+ {txt:'Diagnosis kerja STEMI inferior. Tekanan darah borderline dan nadi lambat.',q:'Apa langkah Anda berikutnya?',o:[
+  {t:'Aspirin dikunyah, rekam V4R, aktifkan PCI primer, dan tunda nitrat sampai infark ventrikel kanan disingkirkan',s:2,fb:'Tepat. Reperfusi secepatnya. V4R penting karena infark inferior sering melibatkan ventrikel kanan yang sangat bergantung pada preload.',next:3},
+  {t:'Nitrogliserin sublingual untuk nyeri, lalu observasi',s:0,fb:'Nitrat menurunkan preload. Pada kemungkinan infark ventrikel kanan, ini dapat menjatuhkan tekanan darah.',vit:{TD:'72/40',Nadi:50,Kesadaran:'Somnolen'},next:2},
+  {t:'Tunggu hasil troponin sebelum memutuskan',s:0,fb:'STEMI didiagnosis dari EKG dan klinis. Menunggu troponin menunda reperfusi.',next:3},
+  {t:'Beri antasida dan pulangkan',s:0,fb:'Keliru dan berbahaya. Ini sindrom koroner akut.',next:3}]},
+ {txt:'Setelah nitrat, tekanan darah turun ke 72/40 dan pasien mengantuk. V4R menunjukkan ST elevasi.',q:'Apa yang Anda lakukan?',o:[
+  {t:'Hentikan nitrat, beri bolus cairan kristaloid, tetap aktifkan PCI primer',s:2,fb:'Tepat. Infark ventrikel kanan butuh preload yang cukup sambil menuju reperfusi.',vit:{TD:'94/60',Kesadaran:'Compos mentis'}},
+  {t:'Beri furosemid IV',s:0,fb:'Diuretik makin menurunkan preload dan memperburuk syok.',vit:{TD:'66/40'}},
+  {t:'Ulangi nitrat dengan dosis lebih kecil',s:0,fb:'Nitrat justru penyebab hipotensi ini.',vit:{TD:'64/38'}}]},
+ VFQ({TD:'100/64',Nadi:78,Napas:18,SpO2:'96%',Kesadaran:'Sadar kembali (ROSC)'})],
+ learn:['ST elevasi inferior dengan depresi resiprokal aVL adalah STEMI inferior; elevasi III > II mengarah ke RCA.','Rekam V4R dan hindari nitrat bila curiga infark ventrikel kanan.','Diagnosis STEMI tidak menunggu troponin.','VF bisa muncul kapan saja pada STEMI, jadi pasien harus terus dimonitor dengan defibrilator siap.']},
+
+{id:'k-svt',t:'Berdebar mendadak',tag:'Takikardia QRS sempit',ring:'Wanita 28 tahun berdebar mendadak sejak 30 menit saat bekerja. Pernah mengalami hal serupa yang hilang sendiri. Tidak nyeri dada, tidak sesak.',vit:VS('118/76',188,18,'99%','Compos mentis'),
+ stages:[
+ {txt:'Anda memasang monitor dan merekam strip irama.',ecg:['1','svt'],q:'Apa interpretasi irama ini?',o:[
+  {t:'Takikardia supraventrikular (SVT)',s:2,fb:'Tepat. QRS sempit, sangat teratur, laju jauh di atas 150, tanpa P yang terlihat.'},
+  {t:'Sinus takikardia',s:0,fb:'Tidak ada P sebelum QRS, dan laju setinggi ini dengan RR sangat kaku jarang berasal dari sinus pada orang muda yang istirahat.'},
+  {t:'Flutter atrium dengan konduksi 2:1',s:1,fb:'Banding yang wajar, tapi flutter 2:1 lajunya sekitar 150 dan gelombang F biasanya tampak di II. Laju di sini jauh lebih cepat.'},
+  {t:'Takikardia ventrikel',s:0,fb:'QRS sempit, bukan lebar.'}]},
+ {txt:'Pasien sadar, tekanan darah baik, tanpa nyeri dada: SVT yang stabil.',q:'Apa tata laksana pertama Anda?',o:[
+  {t:'Manuver vagal (Valsalva modifikasi); bila gagal, adenosin 6 mg IV bolus cepat diikuti flush',s:2,fb:'Tepat untuk SVT stabil. Rekam strip saat adenosin diberikan.',vit:{Nadi:78}},
+  {t:'Kardioversi tersinkron segera',s:1,fb:'Efektif, tapi untuk pasien stabil langkah bertahap dengan vagal dan adenosin didahulukan.',vit:{Nadi:80}},
+  {t:'Amiodaron IV sebagai pilihan pertama',s:0,fb:'Bukan lini pertama untuk SVT stabil. Pada akhirnya adenosin diberikan.',vit:{Nadi:80}},
+  {t:'Observasi saja, nanti berhenti sendiri',s:0,fb:'Episode bisa berlangsung lama. Setelah 1 jam pasien tetap berdebar, lalu diberi adenosin.',vit:{Nadi:80}}]},
+ {txt:'Setelah terapi, monitor menunjukkan irama berikut.',ecg:['1','sinus'],q:'Apa irama sekarang dan langkah berikutnya?',o:[
+  {t:'Irama sinus. Rekam EKG 12 lead untuk mencari pre-eksitasi (gelombang delta), edukasi manuver vagal, dan rujuk untuk evaluasi bila berulang',s:2,fb:'Tepat. EKG pasca-konversi dapat menemukan WPW, dan SVT berulang dapat ditangani tuntas dengan ablasi.'},
+  {t:'Irama sinus. Tidak perlu tindak lanjut',s:1,fb:'Irama sudah kembali, tapi EKG 12 lead pasca-konversi dan rencana bila kambuh tetap penting.'},
+  {t:'Fibrilasi atrium. Mulai antikoagulan',s:0,fb:'Iramanya teratur dengan P sebelum setiap QRS: ini sinus.'}]}],
+ learn:['Sempit, teratur, cepat, tanpa P jelas: SVT.','SVT stabil: vagal, lalu adenosin. Tidak stabil: kardioversi tersinkron.','Selalu rekam EKG 12 lead setelah konversi untuk mencari pre-eksitasi.']},
+
+{id:'k-avb',t:'Pingsan di rumah',tag:'Bradikardia',ring:'Wanita 76 tahun dua kali pingsan hari ini. Rutin minum digoksin dan bisoprolol. Akral dingin.',vit:VS('80/50',34,20,'94%','Apatis'),
+ stages:[
+ {txt:'Strip irama di monitor IGD.',ecg:['1','avb3'],q:'Apa interpretasi irama ini?',o:[
+  {t:'Blok AV derajat 3 (total)',s:2,fb:'Tepat. P teratur dan QRS teratur tetapi tidak berhubungan, dengan irama lolos lebar yang lambat.'},
+  {t:'Sinus bradikardia',s:0,fb:'Jumlah P lebih banyak dari QRS dan PR berubah-ubah. Itu bukan sinus.'},
+  {t:'Blok AV derajat 2 Mobitz I',s:0,fb:'Pada Wenckebach PR memanjang bertahap lalu satu P gagal. Di sini P dan QRS berjalan sendiri-sendiri.'},
+  {t:'Blok AV derajat 1',s:0,fb:'Pada blok derajat 1 setiap P tetap diikuti QRS.'}]},
+ {txt:'Bradikardia dengan hipotensi, akral dingin, dan penurunan kesadaran: tidak stabil.',q:'Apa tata laksana Anda?',o:[
+  {t:'Atropin 1 mg IV sambil menyiapkan pacu transkutan; bila tidak respons, pacu atau infus dopamin/epinefrin',s:2,fb:'Tepat. Pada blok total dengan QRS lebar, atropin sering tidak efektif, jadi pacu harus siap.',vit:{TD:'104/66',Nadi:70,Kesadaran:'Compos mentis'}},
+  {t:'Atropin, lalu rawat di bangsal biasa',s:1,fb:'Atropin boleh dicoba, tapi pasien tidak stabil dan butuh monitor ketat serta pacu siaga. Akhirnya pacu transkutan dipasang.',vit:{TD:'98/62',Nadi:70}},
+  {t:'Tambah dosis bisoprolol untuk menstabilkan',s:0,fb:'Beta bloker menekan nodus AV dan memperberat bradikardia. Pacu transkutan akhirnya diperlukan.',vit:{TD:'96/60',Nadi:70}},
+  {t:'Rujuk rawat jalan ke poli jantung',s:0,fb:'Berbahaya. Pasien ini bisa henti jantung. Pacu transkutan akhirnya dipasang.',vit:{TD:'96/60',Nadi:70}}]},
+ {txt:'Pasien sementara stabil dengan pacu transkutan. Kalium dan kadar digoksin belum diperiksa.',q:'Apa langkah definitif?',o:[
+  {t:'Konsultasi kardiologi untuk pacu transvena dan evaluasi pacu permanen; hentikan obat penekan nodus AV, periksa kalium dan kadar digoksin, cari iskemia',s:2,fb:'Tepat. Cari dan koreksi penyebab reversibel sambil menyiapkan pacu definitif.'},
+  {t:'Lepas pacu begitu tekanan darah normal',s:0,fb:'Penyebab belum diatasi. Blok total bisa kembali kapan saja.'},
+  {t:'Lanjutkan digoksin dan bisoprolol dosis biasa',s:0,fb:'Kedua obat dapat memperberat blok AV dan perlu dihentikan sementara.'}]}],
+ learn:['P dan QRS teratur tapi tidak berhubungan: blok AV total.','Bradikardia tidak stabil: atropin sambil menyiapkan pacu; jangan bergantung pada atropin saja.','Selalu cari penyebab reversibel: obat, hiperkalemia, iskemia inferior.']},
+
+{id:'k-vt',t:'Berdebar dan bingung',tag:'Takikardia QRS lebar',ring:'Pria 65 tahun dengan riwayat infark miokard 3 tahun lalu. Berdebar dan pusing sejak 1 jam, kini tampak bingung.',vit:VS('78/50',180,24,'92%','Bingung'),
+ stages:[
+ {txt:'Strip irama di monitor.',ecg:['1','vt'],q:'Apa interpretasi irama ini?',o:[
+  {t:'Takikardia ventrikel',s:2,fb:'Tepat. Takikardia QRS lebar, teratur, dengan T berlawanan arah.'},
+  {t:'SVT dengan konduksi aberan',s:1,fb:'Secara teori mungkin, tapi takikardia QRS lebar pada pasien dengan riwayat infark harus diperlakukan sebagai VT.'},
+  {t:'Takikardia supraventrikular (SVT)',s:0,fb:'QRS jelas lebar.'},
+  {t:'Sinus takikardia',s:0,fb:'Tidak ada P dan QRS lebar.'}]},
+ {txt:'Takikardia QRS lebar dengan nadi, hipotensi, dan penurunan kesadaran: tidak stabil.',q:'Apa tindakan Anda?',o:[
+  {t:'Kardioversi tersinkron segera, dengan sedasi bila memungkinkan',s:2,fb:'Tepat. Pasien bernadi tapi tidak stabil membutuhkan listrik tersinkron.',vit:{TD:'112/70',Nadi:84,SpO2:'96%',Kesadaran:'Compos mentis'},next:3},
+  {t:'Amiodaron infus, lalu evaluasi',s:1,fb:'Amiodaron untuk VT yang stabil. Pasien ini tidak stabil, dan sambil menunggu obat bekerja kondisinya memburuk.',next:2},
+  {t:'Adenosin 6 mg IV',s:0,fb:'Adenosin bukan pilihan untuk takikardia QRS lebar yang tidak stabil. Kondisi memburuk.',next:2},
+  {t:'Defibrilasi tidak tersinkron',s:0,fb:'Pasien masih bernadi. Kejut tidak tersinkron bisa jatuh pada gelombang T dan memicu VF.',next:2}]},
+ VFQ({TD:'104/66',Nadi:88,Napas:18,SpO2:'95%',Kesadaran:'Sadar kembali (ROSC)'}),
+ {txt:'Irama kembali sinus dan pasien sadar.',ecg:['1','sinus'],q:'Apa evaluasi lanjutan yang paling penting?',o:[
+  {t:'Periksa kalium dan magnesium, EKG 12 lead untuk iskemia, ekokardiografi, dan konsultasi kardiologi untuk evaluasi ICD',s:2,fb:'Tepat. VT pada jantung pasca-infark berisiko kambuh dan sering butuh ICD.'},
+  {t:'Cukup observasi monitor semalam',s:1,fb:'Monitor perlu, tapi penyebab dan risiko kambuh harus dievaluasi.'},
+  {t:'Pulangkan bila stabil 1 jam',s:0,fb:'Berbahaya. VT pada pasien pasca-infark berisiko kematian mendadak.'}]}],
+ learn:['Takikardia QRS lebar dianggap VT sampai terbukti bukan, terutama pada jantung yang pernah infark.','Bernadi tapi tidak stabil: kardioversi tersinkron. Tanpa nadi: defibrilasi.','Setelah konversi: elektrolit, iskemia, fungsi ventrikel, dan evaluasi ICD.']},
+
+{id:'k-hk',t:'Lemas setelah bolos dialisis',tag:'Elektrolit · 12 lead',ring:'Pria 62 tahun dengan penyakit ginjal kronik stadium 5, melewatkan dua jadwal hemodialisis. Lemas dan kesemutan.',vit:VS('150/90',62,20,'97%','Compos mentis'),
+ stages:[
+ {txt:'EKG 12 lead saat datang.',ecg:['12','hk12'],q:'Apa interpretasi EKG ini?',o:[
+  {t:'Hiperkalemia',s:2,fb:'Tepat. T tinggi, sempit, runcing, dan simetris; P mengecil; konteks gagal ginjal sangat mendukung.'},
+  {t:'STEMI anterior (T hiperakut)',s:0,fb:'T hiperakut biasanya lebar dan disertai ST terangkat. Di sini ST tidak naik dan T sempit runcing.'},
+  {t:'Perikarditis akut',s:0,fb:'Tidak ada ST elevasi difus atau depresi PR.'},
+  {t:'EKG normal',s:0,fb:'Tinggi T di V2–V4 melebihi R: ini tidak normal.'}]},
+ {txt:'Hasil laboratorium baru keluar 1 jam lagi.',q:'Apa tata laksana Anda?',o:[
+  {t:'Kalsium glukonas 10% IV untuk stabilisasi membran, insulin + dekstrosa, periksa kalium, dan siapkan hemodialisis',s:2,fb:'Tepat. Perubahan EKG pada konteks ini cukup untuk memulai kalsium segera. Insulin memindahkan kalium ke sel dan dialisis membuangnya.'},
+  {t:'Kalsium glukonas saja, lalu observasi',s:1,fb:'Kalsium hanya melindungi jantung sementara (30–60 menit) dan tidak menurunkan kalium.'},
+  {t:'Tunggu hasil kalium sebelum terapi',s:0,fb:'Menunggu berisiko aritmia fatal. Perubahan EKG sudah merupakan alasan untuk bertindak.'},
+  {t:'Aktifkan PCI primer',s:0,fb:'Ini bukan STEMI.'}]}],
+ learn:['T runcing sempit simetris pada pasien gagal ginjal: curigai hiperkalemia.','Hiperkalemia dengan perubahan EKG: kalsium dulu untuk melindungi jantung, lalu turunkan kalium.','Kalsium tidak menurunkan kalium.']},
+
+{id:'k-peri',t:'Nyeri dada setelah flu',tag:'ST elevasi difus · 12 lead',ring:'Pria 24 tahun, nyeri dada tajam sejak 2 hari, memberat saat berbaring dan membaik saat duduk condong ke depan. Seminggu lalu batuk pilek.',vit:VS('120/78',102,18,'98%','Compos mentis',{Suhu:'37,9 °C'}),
+ stages:[
+ {txt:'EKG 12 lead saat datang.',ecg:['12','peri'],q:'Apa interpretasi EKG ini?',o:[
+  {t:'Perikarditis akut',s:2,fb:'Tepat. ST elevasi cekung di banyak wilayah, depresi PR, dan aVR terbalik arahnya.'},
+  {t:'STEMI anterior',s:0,fb:'STEMI mengikuti wilayah arteri dan disertai depresi resiprokal. Di sini elevasinya difus dan ada depresi PR.'},
+  {t:'STEMI lateral',s:0,fb:'Elevasi tidak terbatas di I, aVL, V5, V6, dan tidak ada depresi resiprokal inferior.'},
+  {t:'Iskemia subendokardial',s:0,fb:'Kelainan utama adalah ST elevasi.'}]},
+ {txt:'Diagnosis kerja perikarditis akut.',q:'Apa tata laksana awal Anda?',o:[
+  {t:'OAINS (ibuprofen atau aspirin) ditambah kolkisin, ekokardiografi untuk menilai efusi, dan periksa troponin',s:2,fb:'Tepat. Ini terapi lini pertama, dan ekokardiografi menyingkirkan efusi atau tamponade.'},
+  {t:'Kortikosteroid dosis tinggi sebagai pilihan pertama',s:1,fb:'Bukan lini pertama karena meningkatkan risiko kambuh. Dipakai bila OAINS tidak bisa diberikan atau ada penyebab tertentu.'},
+  {t:'Trombolisis segera',s:0,fb:'Berbahaya. Trombolisis pada perikarditis dapat menyebabkan perdarahan perikardium dan tamponade.'},
+  {t:'Antibiotik empiris saja',s:0,fb:'Perikarditis akut umumnya viral atau idiopatik.'}]}],
+ learn:['ST elevasi difus cekung dengan depresi PR: perikarditis.','Bedakan dari STEMI: wilayah, bentuk ST, dan ada tidaknya resiprokal.','Jangan berikan trombolisis bila diagnosisnya perikarditis.']}
+];
+const byK=Object.fromEntries(CASES.map(c=>[c.id,c]));
+const KKEY='ekg-kasus-v1';let kst={};try{kst=JSON.parse(localStorage.getItem(KKEY))||{}}catch(e){}
+let K=null;
+const ecgHTML=e=>e[0]==='12'?svg12(build12(e[1],e[2])):svgStrip(build1(e[1],e[2]));
+function kList(){$('#klist').innerHTML=CASES.map(c=>{const b=kst[c.id];return `<button data-k="${c.id}" aria-pressed="${K&&K.id===c.id}"><b>${esc(c.t)}</b><br><span class="note">${esc(c.tag)}${b?` · skor terbaik ${b.best}%`:''}</span></button>`}).join('')}
+function kStart(id){const C=byK[id];K={id,si:0,vit:{...C.vit},prev:{},path:[],ans:null,ecg:null,done:false};kEnter();kList()}
+function kEnter(){const C=byK[K.id],st=C.stages[K.si];K.prev={...K.vit};if(st.vit)Object.assign(K.vit,st.vit);if(st.ecg)K.ecg=[...st.ecg,Math.floor(Math.random()*1e9)];kRender()}
+function kRender(){
+  const C=byK[K.id],box=$('#kdetail');
+  const vit=`<div class="vit">${Object.entries(K.vit).map(([k,v])=>`<div class="${K.prev[k]!==undefined&&K.prev[k]!==v?'chg':''}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>`;
+  let h=`<div class="row"><h2 style="margin:0">${esc(C.t)}</h2><button data-kr>Mulai ulang</button></div><p>${esc(C.ring)}</p>${vit}`;
+  if(K.done){const sc=Math.round(100*K.path.reduce((a,p)=>a+p.s,0)/(2*K.path.length));
+    h+=`<div class="fb"><p class="verdict ${sc>=75?'ok':'no'}">Skor ${sc}%</p><h3>Jejak keputusan</h3><ol class="path">${K.path.map(p=>`<li><span class="tg s${p.s}">${['Keliru','Kurang optimal','Tepat'][p.s]}</span> ${esc(p.t)}<br><span class="note">${esc(p.fb)}</span></li>`).join('')}</ol>
+     <div class="key"><b>Pelajaran kunci.</b><ul>${C.learn.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><button class="pri" data-knext>Kasus berikutnya</button></div>`}
+  else{const st=C.stages[K.si];
+    h+=`<p class="stx"><b>Tahap ${K.si+1}.</b> ${esc(st.txt)}</p>`;
+    if(K.ecg)h+=`<div class="scroll"><div class="strip ${K.ecg[0]==='12'?'wide':''}">${ecgHTML(K.ecg)}</div></div><p class="cal"></p>`;
+    h+=`<h3>${esc(st.q)}</h3><div class="opts col">${st.o.map((o,i)=>{let c='';if(K.ans!==null){if(o.s===2)c='right';else if(i===K.ans)c=o.s?'mid':'wrong'}
+      return `<button data-ko="${i}" class="${c}" ${K.ans!==null?'disabled':''}><kbd>${i+1}</kbd>${esc(o.t)}</button>`}).join('')}</div>`;
+    if(K.ans!==null){const o=st.o[K.ans];h+=`<div class="fb"><p class="verdict ${o.s===2?'ok':'no'}">${['Keliru','Kurang optimal','Tepat'][o.s]}</p><p>${esc(o.fb)}</p><button class="pri" data-kgo>Lanjut</button></div>`}}
+  box.innerHTML=h;const s=box.querySelector('.strip');if(s)caliper(s,box.querySelector('.cal'));snap();
+}
+function kAnswer(i){const st=byK[K.id].stages[K.si],o=st.o[i];if(K.ans!==null)return;K.ans=i;K.path.push({t:o.t,s:o.s,fb:o.fb});K.prev={...K.vit};if(o.vit)Object.assign(K.vit,o.vit);kRender()}
+function kGo(){const C=byK[K.id],o=C.stages[K.si].o[K.ans];K.si=o.next??K.si+1;K.ans=null;
+  if(K.si>=C.stages.length){K.done=true;const sc=Math.round(100*K.path.reduce((a,p)=>a+p.s,0)/(2*K.path.length)),b=kst[K.id]||{best:0,n:0};b.best=Math.max(b.best,sc);b.n++;kst[K.id]=b;try{localStorage.setItem(KKEY,JSON.stringify(kst))}catch(e){}kList();K.prev={...K.vit};kRender()}
+  else kEnter()}
+$('#klist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)kStart(b.dataset.k)});
+$('#kdetail').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.ko!==undefined)kAnswer(+t.dataset.ko);else if('kgo' in t.dataset)kGo();else if('kr' in t.dataset)kStart(K.id);
+  else if('knext' in t.dataset){const i=CASES.findIndex(c=>c.id===K.id);kStart(CASES[(i+1)%CASES.length].id)}});
+
+/* ================= side-by-side differentials ================= */
+const PAIRS=[
+{a:['12','ant'],b:['12','peri'],f:[['Sebaran ST elevasi','Mengikuti wilayah LAD (V1–V4)','Difus, banyak wilayah'],['Bentuk ST','Cembung atau lurus','Cekung, seperti senyum'],['Depresi resiprokal','Ada (inferior)','Tidak ada, kecuali aVR'],['Segmen PR','Normal','Depresi PR; aVR elevasi PR']]},
+{a:['12','lbbb'],b:['12','lvh'],f:[['Lebar QRS','≥ 120 ms','< 120 ms'],['V1','QS atau rS lebar','S dalam tapi sempit'],['V5–V6','R lebar berlekuk, tanpa q septal','R sangat tinggi dan sempit, q septal ada'],['ST–T','Diskordan di semua lead','Pola strain di lead lateral']]},
+{a:['12','rbbb'],b:['12','lbbb'],f:[['V1','rSR′, defleksi akhir ke atas','QS lebar, defleksi ke bawah'],['V6 dan I','S lebar dan landai','R lebar berlekuk'],['T di V1–V3','Terbalik (sekunder)','Tegak dengan ST elevasi diskordan']]},
+{a:['12','inf'],b:['12','isch'],f:[['Arah ST','Elevasi','Depresi'],['Sebaran','Terbatas di II, III, aVF','Luas, tidak mengikuti satu wilayah'],['aVR dan aVL','aVL depresi (resiprokal)','aVR elevasi'],['Makna','Oklusi akut: reperfusi segera','Iskemia difus: tangani sebagai SKA non-ST elevasi']]},
+{a:['12','hk12'],b:['12','ant'],f:[['Gelombang T','Sempit, runcing, simetris','Lebar, menyatu dengan ST'],['Segmen ST','Isoelektrik','Terangkat'],['Gelombang P','Mengecil','Normal'],['Konteks','Gagal ginjal, obat penahan kalium','Nyeri dada iskemik']]},
+{a:['12','post'],b:['12','n12'],f:[['R/S di V1–V2','R dominan (R/S > 1)','S dominan'],['ST di V1–V3','Depresi horizontal','Isoelektrik'],['Langkah berikut','Rekam V7–V9','Tidak perlu']]},
+{a:['12','lad'],b:['12','rad'],f:[['Lead I','Positif','Negatif'],['aVF','Negatif','Positif'],['Lead II','Negatif','Positif atau seimbang'],['Penyebab umum','LAFB, LVH, infark inferior','RVH, emboli paru, PPOK, LPFB']]},
+{a:['1','svt'],b:['1','stach'],f:[['Laju','Biasanya 150–250','Biasanya < 150 pada orang dewasa istirahat'],['Gelombang P','Tidak terlihat atau retrograd','P sinus di depan setiap QRS'],['Awal dan akhir','Mendadak','Bertahap'],['RR','Sangat kaku','Sedikit bervariasi']]},
+{a:['1','af'],b:['1','flutter'],f:[['Irama ventrikel','Tidak teratur sama sekali','Biasanya teratur'],['Aktivitas atrium','Gelombang f halus, kacau','Gelombang F gigi gergaji ±300/menit'],['Laju ventrikel khas','Bervariasi','±150 (2:1) atau ±75 (4:1)']]},
+{a:['1','mob1'],b:['1','mob2'],f:[['Interval PR','Memanjang bertahap sebelum denyut hilang','Konstan'],['PR setelah jeda','Paling pendek','Sama'],['QRS','Biasanya sempit','Sering lebar'],['Risiko','Umumnya jinak','Bisa menjadi blok total; siapkan pacu']]},
+{a:['1','vt'],b:['1','svt'],f:[['Lebar QRS','≥ 120 ms','< 120 ms'],['Gelombang T','Berlawanan arah QRS','Searah, kecil'],['Tindakan bila tidak stabil','Kardioversi tersinkron (tanpa nadi: defibrilasi)','Kardioversi tersinkron']]},
+{a:['1','avb3'],b:['1','mob2'],f:[['Hubungan P–QRS','Tidak ada (disosiasi)','Ada; PR konstan pada denyut yang dihantar'],['Irama ventrikel','Teratur dan lambat (irama lolos)','Teratur dengan denyut yang hilang'],['Interval PR','Berubah-ubah','Tetap']]}
+];
+const nm=e=>(e[0]==='12'?byId12:byId1)[e[1]].n;
+const BKEY='ekg-banding-v1';let bst={n:0,c:0};try{const x=JSON.parse(localStorage.getItem(BKEY));if(x&&x.n!=null)bst=x}catch(e){}
+let B=null;
+$('#psel').innerHTML='<option value="-1">Semua pasangan, acak</option>'+PAIRS.map((p,i)=>`<option value="${i}">${esc(nm(p.a))} vs ${esc(nm(p.b))}</option>`).join('');
+function bNew(){const sel=+$('#psel').value,pi=sel>=0?sel:Math.floor(Math.random()*PAIRS.length),P=PAIRS[pi],swap=Math.random()<0.5;
+  const L=swap?[P.b,P.a]:[P.a,P.b],tgt=Math.random()<0.5?0:1;
+  B={pi,L:L.map(e=>[...e,Math.floor(Math.random()*1e9)]),tgt,ans:null};bRender()}
+function bRender(){const P=PAIRS[B.pi],X=nm(P.a),Y=nm(P.b);
+  let h=`<h2>Mana yang menunjukkan ${esc(nm(B.L[B.tgt]))}?</h2><p class="note">Bandingkan kedua EKG. Kaliper aktif di masing-masing EKG.</p>`;
+  B.L.forEach((e,i)=>{h+=`<div class="bhead"><h3>EKG ${'AB'[i]}${B.ans!==null?`: ${esc(nm(e))}`:''}</h3></div><div class="scroll"><div class="strip ${e[0]==='12'?'wide':''}">${ecgHTML(e)}</div></div><p class="cal"></p>`});
+  h+=`<div class="opts">${[0,1].map(i=>{let c='';if(B.ans!==null){if(i===B.tgt)c='right';else if(i===B.ans)c='wrong'}return `<button data-b="${i}" class="${c}" ${B.ans!==null?'disabled':''}><kbd>${'AB'[i]}</kbd>EKG ${'AB'[i]}</button>`}).join('')}</div>`;
+  if(B.ans!==null)h+=`<div class="fb"><p class="verdict ${B.ans===B.tgt?'ok':'no'}">${B.ans===B.tgt?'Tepat':'Belum tepat'}</p><h3>Pembeda utama</h3>
+   <div class="scroll"><table><thead><tr><th>Fitur</th><th>${esc(X)}</th><th>${esc(Y)}</th></tr></thead><tbody>${P.f.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+   <button class="pri" data-bn style="margin-top:14px">Pasangan berikutnya (Enter)</button></div>`;
+  $('#bbox').innerHTML=h;$('#bscore').textContent=bst.n?`${bst.c} dari ${bst.n} benar (${Math.round(100*bst.c/bst.n)}%)`:'Belum ada jawaban';
+  $('#bbox').querySelectorAll('.strip').forEach(s=>caliper(s,s.parentNode.nextElementSibling))}
+function bAnswer(i){if(B.ans!==null)return;B.ans=i;bst.n++;if(i===B.tgt)bst.c++;try{localStorage.setItem(BKEY,JSON.stringify(bst))}catch(e){}bRender()}
+$('#bbox').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.b!==undefined)bAnswer(+t.dataset.b);else if('bn' in t.dataset)bNew()});
+$('#psel').addEventListener('change',bNew);
+
+/* ================= shared storage (db) ================= */
+let DB=null,USER=null,UID=null,OWNER=false;
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function lg(x){const g=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);let s=1.000000000190015;for(const c of g)s+=c/++y;return -t+Math.log(2.5066282746310005*s/x)}
+function bcf(a,b,x){const F=1e-300;let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<F)d=F;d=1/d;let h=d;for(let m=1;m<=300;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;const e=d*c;h*=e;if(Math.abs(e-1)<3e-14)break}return h}
+function ibeta(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lg(a+b)-lg(a)-lg(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*bcf(a,b,x)/a:1-bt*bcf(b,a,1-x)/b}
+const pT=(t,df)=>ibeta(df/2,0.5,df/(df+t*t));
+const mean=a=>a.reduce((x,y)=>x+y,0)/(a.length||1),sd=a=>a.length>1?Math.sqrt(a.reduce((x,y)=>x+(y-mean(a))**2,0)/(a.length-1)):0;
+const f1=x=>isFinite(x)?x.toFixed(1).replace('.',','):'–';
+const csvCell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+async function copyText(btn,txt){try{await navigator.clipboard.writeText(txt);btn.textContent='Tersalin'}catch(e){btn.textContent='Gagal menyalin'}setTimeout(()=>btn.textContent=btn.dataset.l,2500)}
+
+/* ================= standardized pre/post test ================= */
+const T_STRIP=['sinus','af','flutter','svt','vt','avb1','mob1','avb3','pvc','hyperk'],T_12=['n12','lad','rbbb','lbbb','lvh','inf','ant','lat','peri','isch'];
+function form(base){return[...T_STRIP.map((id,i)=>['1',id,base+i]),...T_12.map((id,i)=>['12',id,base+50+i])].map(([k,id,seed])=>{
+  const L=k==='12'?C12:RH,r=mul(seed*3+7),others=L.filter(x=>x.id!==id).map(x=>[r(),x.id]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);
+  const opts=[id,...others].map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);return{k,id,seed,opts}})}
+const FORMS={pre:form(1000),post:form(5000)},FN={pre:'Pre-test',post:'Post-test'};
+const TKEY='ekg-tes-v1';let tres=lsGet(TKEY,{}),T=null;
+async function tLoad(){if(DB&&UID){try{const s=await DB.doc('hasil/'+UID).get();if(s.exists){const d=s.data();tres={...tres,...JSON.parse(JSON.stringify(d))};lsSet(TKEY,tres)}}catch(e){}}if(!T)tHome()}
+function tHome(){
+  const st=p=>tres[p]?`${tres[p].score}/${tres[p].n} benar · ${f1(tres[p].time/tres[p].n)} detik per soal`:'Belum dikerjakan';
+  $('#tbox').innerHTML=`<h2>Tes terstandar</h2>
+  <p>20 soal tetap: 10 strip irama dan 10 EKG 12 lead. Pre-test dan post-test memakai diagnosis yang sama dengan EKG berbeda (bentuk paralel). Tidak ada umpan balik selama tes, dan waktu tiap soal dicatat.</p>
+  <label for="tkode">Kode peserta atau NIM</label><input id="tkode" maxlength="40" value="${esc(tres.kode||'')}" autocomplete="off">
+  <div class="kpis" style="margin-top:16px"><div><div class="big">${tres.pre?Math.round(100*tres.pre.score/tres.pre.n)+'%':'–'}</div><small>Pre-test: ${esc(st('pre'))}</small></div><div><div class="big">${tres.post?Math.round(100*tres.post.score/tres.post.n)+'%':'–'}</div><small>Post-test: ${esc(st('post'))}</small></div></div>
+  <div class="row" style="justify-content:flex-start"><button class="pri" data-t="pre">${tres.pre?'Ulangi pre-test':'Mulai pre-test'}</button><button data-t="post" ${tres.pre?'':'disabled'}>${tres.post?'Ulangi post-test':'Mulai post-test'}</button></div>
+  <p class="note">${DB&&UID?'Hasil (kode peserta, jawaban, dan waktu) tersimpan di akun Anda dan dapat dilihat dosen pemilik aplikasi.':'Penyimpanan bersama tidak tersedia di tampilan ini. Hasil disimpan di perangkat ini; gunakan tombol salin di akhir tes untuk mengirimkannya ke dosen.'} Post-test terbuka setelah pre-test selesai.</p>`;
+}
+function tStart(p){const kode=$('#tkode').value.trim();if(!kode){$('#tkode').focus();$('#tkode').setAttribute('aria-invalid','true');return}
+  tres.kode=kode;T={p,i:0,items:[],t0:performance.now()};tItem()}
+function tItem(){const it=FORMS[T.p][T.i],L=it.k==='12'?byId12:byId1;
+  $('#tbox').innerHTML=`<div class="qhead"><h2>${FN[T.p]} · soal ${T.i+1} dari ${FORMS[T.p].length}</h2><span>${it.k==='12'?'12 lead':'Strip lead II, 6 detik'}</span></div>
+   <div class="prog"><div style="width:${100*T.i/FORMS[T.p].length}%"></div></div>
+   <div class="scroll"><div class="strip ${it.k==='12'?'wide':''}">${ecgHTML([it.k,it.id,it.seed])}</div></div><p class="cal"></p>
+   <div class="opts">${it.opts.map((o,i)=>`<button data-ta="${o}"><kbd>${i+1}</kbd>${esc(L[o].n)}</button>`).join('')}</div>`;
+  caliper($('#tbox .strip'),$('#tbox .cal'));T.t0=performance.now();snap()}
+async function tAnswer(o){if(!T)return;const it=FORMS[T.p][T.i];T.items.push({id:it.id,k:it.k,ans:o,ok:o===it.id,ms:Math.round(performance.now()-T.t0)});T.i++;
+  if(T.i<FORMS[T.p].length)return tItem();
+  const r={score:T.items.filter(x=>x.ok).length,n:T.items.length,time:T.items.reduce((a,x)=>a+x.ms,0)/1000,items:T.items,at:Date.now()};
+  tres[T.p]=r;lsSet(TKEY,tres);const p=T.p;T=null;
+  let saved=false;if(DB&&UID){try{const s=await DB.doc('hasil/'+UID).get();const cur=s.exists?JSON.parse(JSON.stringify(s.data())):{};await DB.doc('hasil/'+UID).set({...cur,kode:tres.kode,[p]:r});saved=true}catch(e){}}
+  const pre=tres.pre,post=tres.post;
+  let h=`<h2>${FN[p]} selesai</h2><div class="kpis"><div><div class="big">${r.score}/${r.n}</div><small>benar</small></div><div><div class="big">${f1(r.time/r.n)}</div><small>detik per soal</small></div></div>`;
+  if(p==='post'&&pre)h+=`<p>Dibanding pre-test: skor ${pre.score} → <b>${post.score}</b>, waktu per soal ${f1(pre.time/pre.n)} → <b>${f1(post.time/post.n)}</b> detik.</p>
+    <div class="scroll"><table><thead><tr><th>Diagnosis</th><th>Pre</th><th>Post</th></tr></thead><tbody>${post.items.map((x,i)=>`<tr><td>${esc((x.k==='12'?byId12:byId1)[x.id].n)}</td><td>${pre.items[i]?.ok?'Benar':'Salah'}</td><td>${x.ok?'Benar':'Salah'}</td></tr>`).join('')}</tbody></table></div>`;
+  else h+=`<p>Jawaban tiap soal tidak ditampilkan agar post-test tetap valid. Lanjutkan belajar lewat menu latihan dan kasus klinis.</p>`;
+  h+=`<p class="note">${saved?'Hasil tersimpan dan dapat dilihat dosen.':'Hasil tersimpan di perangkat ini.'}</p><div class="row" style="justify-content:flex-start"><button data-tcopy data-l="Salin hasil">Salin hasil</button><button class="pri" data-thome>Kembali</button></div>`;
+  $('#tbox').innerHTML=h;snap();if(OWNER)dash()}
+function tCSVrow(kode,d){return[kode,...['pre','post'].flatMap(p=>d[p]?[d[p].score,d[p].n,f1(d[p].time/d[p].n)]:['','',''])]}
+$('#tbox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t)tStart(b.dataset.t);else if(b.dataset.ta)tAnswer(b.dataset.ta);else if('thome' in b.dataset)tHome();
+  else if('tcopy' in b.dataset)copyText(b,['kode,pre_skor,pre_n,pre_detik_per_soal,post_skor,post_n,post_detik_per_soal',tCSVrow(tres.kode,tres).map(csvCell).join(',')].join('\n'))});
+$('#tbox').addEventListener('input',e=>{if(e.target.id==='tkode'){tres.kode=e.target.value;e.target.removeAttribute('aria-invalid');lsSet(TKEY,tres)}});
+
+/* ================= lecturer dashboard ================= */
+let DROWS=[];
+async function dash(){const box=$('#dbox');box.hidden=false;box.innerHTML='<h2>Dashboard dosen</h2><p class="note">Memuat hasil peserta…</p>';
+  let docs=[];try{const s=await DB.collection('hasil').get();docs=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}))}catch(e){box.innerHTML='<h2>Dashboard dosen</h2><p class="note">Hasil belum dapat dimuat. Coba lagi nanti.</p><button data-dr>Muat ulang</button>';return}
+  let names={};try{names=await USER.profiles(docs.map(d=>d.id))}catch(e){}
+  DROWS=docs.map(d=>({...d,nama:(names[d.id]&&names[d.id].name)||''}));
+  const pr=DROWS.filter(d=>d.pre&&d.post),pc=d=>100*d.score/d.n,pre=pr.map(d=>pc(d.pre)),post=pr.map(d=>pc(d.post)),diff=pr.map((d,i)=>post[i]-pre[i]);
+  const tPre=pr.map(d=>d.pre.time/d.pre.n),tPost=pr.map(d=>d.post.time/d.post.n);
+  const md=mean(diff),sdd=sd(diff),n=pr.length,t=sdd?md/(sdd/Math.sqrt(n)):NaN,p=n>1&&isFinite(t)?pT(Math.abs(t),n-1):NaN,dz=sdd?md/sdd:NaN;
+  const g=mean(pr.map((d,i)=>pre[i]<100?(post[i]-pre[i])/(100-pre[i]):0));
+  const allIds=[...T_STRIP.map(i=>['1',i]),...T_12.map(i=>['12',i])];
+  const acc=(ph,id)=>{const xs=DROWS.filter(d=>d[ph]).map(d=>d[ph].items.find(x=>x.id===id)).filter(Boolean);return xs.length?100*xs.filter(x=>x.ok).length/xs.length:NaN};
+  box.innerHTML=`<div class="row"><h2 style="margin:0">Dashboard dosen</h2><div class="row"><button data-dr>Muat ulang</button><button data-dcsv data-l="Salin data (CSV)">Salin data (CSV)</button></div></div>
+  <p class="note">Hanya terlihat oleh pemilik dan editor aplikasi. ${DROWS.length} peserta, ${n} dengan pre-test dan post-test lengkap.</p>
+  <div class="kpis k4"><div><div class="big">${f1(mean(pre))}% → ${f1(mean(post))}%</div><small>rata-rata skor pre → post (n = ${n})</small></div>
+   <div><div class="big">${isFinite(md)?(md>=0?'+':'')+f1(md):'–'}</div><small>selisih rata-rata, poin persen (SD ${f1(sdd)})</small></div>
+   <div><div class="big">${isFinite(p)?(p<0.001?'< 0,001':p.toFixed(3).replace('.',',')):'–'}</div><small>p, uji t berpasangan (t = ${f1(t)}, df = ${n-1}); d<sub>z</sub> = ${isFinite(dz)?dz.toFixed(2):'–'}</small></div>
+   <div><div class="big">${f1(mean(tPre))} → ${f1(mean(tPost))}</div><small>detik per soal pre → post</small></div></div>
+  <p class="note">N-gain Hake rata-rata: ${isFinite(g)&&n?g.toFixed(2).replace('.',','):'–'}. Uji t mengasumsikan selisih berdistribusi kira-kira normal; untuk sampel kecil, laporkan juga uji Wilcoxon dari data CSV.</p>
+  <h3>Akurasi per diagnosis</h3><div class="bars2">${allIds.map(([k,id])=>{const a=acc('pre',id),b=acc('post',id);return `<div class="b2"><span>${esc((k==='12'?byId12:byId1)[id].n)}</span><div class="t"><div class="f" style="width:${isFinite(a)?a:0}%"></div></div><div class="t"><div class="f hi" style="width:${isFinite(b)?b:0}%"></div></div><span class="n">${isFinite(a)?Math.round(a):'–'} → ${isFinite(b)?Math.round(b):'–'}%</span></div>`}).join('')}</div>
+  <p class="note">Bar atas pre-test, bar bawah post-test.</p>
+  <h3>Peserta</h3><div class="scroll"><table class="stack"><thead><tr><th>Kode</th><th>Nama akun</th><th>Pre</th><th>Post</th><th>Detik/soal pre → post</th></tr></thead><tbody>
+  ${DROWS.map(d=>`<tr><td>${esc(d.kode||'')}</td><td>${esc(d.nama||'—')}</td><td>${d.pre?d.pre.score+'/'+d.pre.n:'–'}</td><td>${d.post?d.post.score+'/'+d.post.n:'–'}</td><td>${d.pre?f1(d.pre.time/d.pre.n):'–'} → ${d.post?f1(d.post.time/d.post.n):'–'}</td></tr>`).join('')||'<tr><td colspan="5">Belum ada peserta.</td></tr>'}</tbody></table></div>`;
+}
+$('#dbox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('dr' in b.dataset)dash();
+  else if('dcsv' in b.dataset){const head=['kode','nama_akun','pre_skor','pre_n','pre_detik_per_soal','post_skor','post_n','post_detik_per_soal',...FORMS.pre.flatMap(x=>['pre_'+x.id,'post_'+x.id])];
+   copyText(b,[head.join(','),...DROWS.map(d=>[d.kode||'',d.nama,...tCSVrow('',d).slice(1),...FORMS.pre.flatMap(x=>['pre','post'].map(p=>{const it=d[p]?.items?.find(y=>y.id===x.id);return it?(it.ok?1:0):''}))].map(csvCell).join(','))].join('\n'))}});
+
+/* ================= expert validation ================= */
+const RITEMS=[...RH.map(x=>({id:'r:'+x.id,g:'Irama (strip)',n:x.n})),...C12.map(x=>({id:'t:'+x.id,g:'EKG 12 lead',n:x.n})),...CASES.map(x=>({id:'k:'+x.id,g:'Kasus klinis',n:x.t})),...PAIRS.map((p,i)=>({id:'p:'+i,g:'Diagnosis banding',n:nm(p.a)+' vs '+nm(p.b)}))];
+const byR=Object.fromEntries(RITEMS.map(x=>[x.id,x]));
+const SCALE=[[4,'Akurat dan relevan'],[3,'Perlu revisi minor'],[2,'Perlu revisi mayor'],[1,'Tidak akurat atau tidak relevan']];
+const VKEY='ekg-ulasan-v1';let rv=lsGet(VKEY,{kual:'',items:{}}),rvReady=false,rcur=RITEMS[0].id,rvTimer=0;
+function rList(){const gs=[...new Set(RITEMS.map(x=>x.g))];
+  $('#rlist').innerHTML=`<p class="note">${Object.keys(rv.items).length} dari ${RITEMS.length} butir sudah dinilai.</p>`+gs.map(g=>`<h4>${esc(g)}</h4>`+RITEMS.filter(x=>x.g===g).map(x=>`<button data-r="${x.id}" aria-pressed="${x.id===rcur}">${rv.items[x.id]?'<span class="tg s2">'+rv.items[x.id].r+'</span> ':''}${esc(x.n)}</button>`).join('')).join('')}
+function rPreview(id){const[k,v]=id.split(':');
+  if(k==='r'){const s=build1(v,11);return `<div class="scroll"><div class="strip">${svgStrip(s)}</div></div>${info(byId1[v])}`}
+  if(k==='t'){const s=build12(v,11);return `<div class="scroll"><div class="strip wide">${svg12(s)}</div></div>${info(byId12[v])}`}
+  if(k==='k'){const C=byK[v];return `<p>${esc(C.ring)}</p>`+C.stages.map((s,i)=>`<h3>Tahap ${i+1}${s.ecg?' · EKG: '+esc(nm(s.ecg)):''}</h3><p>${esc(s.txt)} <b>${esc(s.q)}</b></p><ul>${s.o.map(o=>`<li><span class="tg s${o.s}">${['Keliru','Kurang optimal','Tepat'][o.s]}</span> ${esc(o.t)}<br><span class="note">${esc(o.fb)}</span></li>`).join('')}</ul>`).join('')+`<div class="key"><b>Pelajaran kunci.</b><ul>${C.learn.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`}
+  const P=PAIRS[+v];return `<div class="scroll"><table><thead><tr><th>Fitur</th><th>${esc(nm(P.a))}</th><th>${esc(nm(P.b))}</th></tr></thead><tbody>${P.f.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function rShow(){const it=byR[rcur],cur=rv.items[rcur]||{};
+  $('#rdetail').innerHTML=`<p class="note">${esc(it.g)}</p><h2>${esc(it.n)}</h2>${rPreview(rcur)}
+  <fieldset class="scale"><legend>Penilaian akurasi dan relevansi isi</legend>${SCALE.map(([v,l])=>`<label><input type="radio" name="rr" value="${v}" ${cur.r===v?'checked':''}> ${v}. ${l}</label>`).join('')}</fieldset>
+  <label for="rcom">Komentar atau usulan perbaikan</label><textarea id="rcom" rows="4">${esc(cur.c||'')}</textarea>
+  <div class="row" style="justify-content:flex-start;margin-top:12px"><button class="pri" data-rs>Simpan dan lanjut</button><span class="note" id="rmsg"></span></div>`;
+  const s=$('#rdetail .strip');if(s){const p=document.createElement('p');p.className='cal';s.parentNode.after(p);caliper(s,p)}snap()}
+async function rSave(){const r=+($('#rdetail input[name=rr]:checked')?.value||0);if(!r){$('#rmsg').textContent='Pilih nilai 1 sampai 4 dulu.';return}
+  rv.items[rcur]={r,c:$('#rcom').value.trim().slice(0,2000),at:Date.now()};rv.kual=$('#rkual').value.trim().slice(0,120);lsSet(VKEY,rv);
+  let ok=true;if(DB&&UID){ok=false;try{if(!rvReady){const s=await DB.doc('ulasan/'+UID).get();if(s.exists){const d=JSON.parse(JSON.stringify(s.data()));rv.items={...d.items,...rv.items}}rvReady=true}await DB.doc('ulasan/'+UID).set({kual:rv.kual,items:rv.items});ok=true}catch(e){}}
+  const i=RITEMS.findIndex(x=>x.id===rcur);rcur=RITEMS[Math.min(i+1,RITEMS.length-1)].id;rList();rShow();$('#rmsg').textContent=ok?'Tersimpan.':'Tersimpan di perangkat ini saja; penyimpanan bersama gagal.';if(OWNER)cvi()}
+$('#rlist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rcur=b.dataset.r;rList();rShow()});
+$('#rdetail').addEventListener('click',e=>{if(e.target.closest('[data-rs]'))rSave()});
+$('#rkual').addEventListener('change',()=>{rv.kual=$('#rkual').value.trim();lsSet(VKEY,rv)});
+async function rLoad(){$('#rkual').value=rv.kual||'';if(DB&&UID){try{const s=await DB.doc('ulasan/'+UID).get();if(s.exists){const d=JSON.parse(JSON.stringify(s.data()));rv={kual:d.kual||rv.kual,items:{...rv.items,...d.items}};$('#rkual').value=rv.kual||''}rvReady=true}catch(e){}}rList();rShow()}
+let CROWS=[];
+async function cvi(){const box=$('#cbox');box.hidden=false;box.innerHTML='<h2>Rekap validasi pakar</h2><p class="note">Memuat…</p>';
+  let docs=[];try{const s=await DB.collection('ulasan').get();docs=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}))}catch(e){box.innerHTML='<h2>Rekap validasi pakar</h2><p class="note">Belum dapat dimuat.</p><button data-cr>Muat ulang</button>';return}
+  let names={};try{names=await USER.profiles(docs.map(d=>d.id))}catch(e){}
+  const N=docs.length;CROWS=RITEMS.map(it=>{const rs=docs.map(d=>d.items?.[it.id]).filter(Boolean);const ag=rs.filter(x=>x.r>=3).length;
+    return{...it,cnt:rs.length,icvi:rs.length?ag/rs.length:NaN,com:docs.filter(d=>d.items?.[it.id]?.c).map(d=>({who:(names[d.id]&&names[d.id].name)||'Validator',kual:d.kual||'',c:d.items[it.id].c,r:d.items[it.id].r}))}});
+  const rated=CROWS.filter(x=>x.cnt),scvi=mean(rated.map(x=>x.icvi)),ua=rated.length?rated.filter(x=>x.icvi===1).length/rated.length:NaN,cut=N>=6?0.78:1;
+  box.innerHTML=`<div class="row"><h2 style="margin:0">Rekap validasi pakar</h2><div class="row"><button data-cr>Muat ulang</button><button data-ccsv data-l="Salin rekap (CSV)">Salin rekap (CSV)</button></div></div>
+  <p class="note">Hanya terlihat oleh pemilik dan editor. ${N} validator: ${docs.map(d=>esc(((names[d.id]&&names[d.id].name)||'Validator')+(d.kual?' ('+d.kual+')':''))).join(', ')||'belum ada'}.</p>
+  <div class="kpis k4"><div><div class="big">${isFinite(scvi)?scvi.toFixed(2).replace('.',','):'–'}</div><small>S-CVI/Ave (target ≥ 0,90)</small></div><div><div class="big">${isFinite(ua)?ua.toFixed(2).replace('.',','):'–'}</div><small>S-CVI/UA (target ≥ 0,80)</small></div>
+   <div><div class="big">${rated.filter(x=>x.icvi<cut).length}</div><small>butir di bawah batas I-CVI ${String(cut).replace('.',',')}</small></div><div><div class="big">${rated.length}/${RITEMS.length}</div><small>butir sudah dinilai</small></div></div>
+  <p class="note">I-CVI = proporsi validator yang memberi nilai 3 atau 4. Batas I-CVI 1,00 untuk 3–5 validator dan 0,78 untuk 6 atau lebih (Lynn 1986; Polit dan Beck 2006).</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Butir</th><th>Kelompok</th><th>Penilai</th><th>I-CVI</th><th>Komentar</th></tr></thead><tbody>
+  ${CROWS.map(x=>`<tr><td>${esc(x.n)}</td><td>${esc(x.g)}</td><td>${x.cnt}</td><td class="${x.cnt&&x.icvi<cut?'warn':''}">${x.cnt?x.icvi.toFixed(2).replace('.',','):'–'}</td><td>${x.com.map(c=>`<div><b>${esc(c.who)}</b> (${c.r}): ${esc(c.c)}</div>`).join('')}</td></tr>`).join('')}</tbody></table></div>`}
+$('#cbox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('cr' in b.dataset)cvi();
+  else if('ccsv' in b.dataset)copyText(b,['butir,kelompok,jumlah_penilai,i_cvi,komentar',...CROWS.map(x=>[x.n,x.g,x.cnt,x.cnt?x.icvi.toFixed(2):'',x.com.map(c=>c.who+' ('+c.r+'): '+c.c).join(' | ')].map(csvCell).join(','))].join('\n'))});
+
+/* ================= SKDI mapping ================= */
+const SKDI=[
+['Fibrilasi atrium','Fibrilasi atrial','3A'],['Flutter atrium','Atrial flutter','3B'],['SVT','Takikardi: supraventrikular, ventrikular','3B'],['Takikardia ventrikel','Takikardi: supraventrikular, ventrikular','3B'],
+['Fibrilasi ventrikel','Fibrilasi ventrikular','3B'],['Asistol','Cardiorespiratory arrest','3B'],['PVC','Ekstrasistol supraventrikular, ventrikular','3A'],
+['Blok AV derajat 1, 2, dan 3','Aritmia lainnya','2'],['RBBB, LBBB','Bundle branch block','2'],
+['STEMI inferior, anterior, lateral, posterior; pola STEMI','Infark miokard','3B'],['Iskemia subendokardial (ST depresi)','Angina pektoris; Infark miokard','3B'],
+['Perikarditis akut','Radang dinding jantung (endokarditis, miokarditis, perikarditis)','2'],['Kasus VT tidak stabil dan VF (kasus klinis)','Syok; Cardiorespiratory arrest','3B'],
+['Hipertrofi ventrikel kiri','Tidak tercantum terpisah; terkait Hipertensi esensial (4A) dan sekunder (3A)','—'],
+['Hiperkalemia','Tidak tercantum di sistem kardiovaskular','—'],['Irama sinus, sinus bradi/takikardia, aksis','Keterampilan dasar interpretasi EKG','—']];
+$('#skdi').innerHTML=SKDI.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+
+async function initShared(){const use=window.claude?.use;if(!use)return;
+  try{DB=await use('db')}catch(e){DB=null}try{USER=await use('user')}catch(e){USER=null}
+  if(USER){try{UID=await USER.id()}catch(e){}try{OWNER=!!(await USER.isOwner())||!!(await USER.canEdit())}catch(e){}}
+  if(DB&&UID){tLoad();rLoad()}else{tHome()}
+  if(OWNER&&DB){dash();cvi()}}
+/* ================= wiring ================= */
+const cfg1={list:RH,build:build1,render:s=>svgStrip(s),meas:meas1},cfg12={list:C12,build:build12,render:svg12,meas:meas12,cls:'wide'};
+let view='latihan',m12='q',qa,qb,aa,ab;
+const VIEWS=['latihan','ekg12','kasus','banding','atlas','evaluasi','validasi','belajar'];
+function setM12(m){m12=m;$('#quizB').hidden=m!=='q';$('#atlB').hidden=m!=='a';$('#m12q').setAttribute('aria-pressed',m==='q');$('#m12a').setAttribute('aria-pressed',m==='a');snap()}
+$('#m12q').addEventListener('click',()=>setM12('q'));$('#m12a').addEventListener('click',()=>setM12('a'));
+function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'latihan';
+  for(const v of VIEWS)$('#v-'+v).hidden=v!==view;
+  for(const a of document.querySelectorAll('nav a'))a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');document.querySelector('nav a[aria-current]')?.scrollIntoView({inline:'nearest',block:'nearest'})}
+addEventListener('hashchange',route);
+addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;if(view==='latihan')qa?.key(e);else if(view==='ekg12'&&m12==='q')qb?.key(e);
+  else if(view==='kasus'&&K){if(K.ans===null&&!K.done&&/^[1-4]$/.test(e.key)){const n=+e.key-1;if(byK[K.id].stages[K.si].o[n])kAnswer(n)}else if(K.ans!==null&&e.key==='Enter'){e.preventDefault();kGo()}}
+  else if(view==='evaluasi'&&T&&/^[1-4]$/.test(e.key)){const o=FORMS[T.p][T.i].opts[+e.key-1];if(o)tAnswer(o)}
+  else if(view==='banding'&&B){const k=e.key.toLowerCase();if(B.ans===null&&(k==='a'||k==='b'))bAnswer(k==='a'?0:1);else if(B.ans!==null&&e.key==='Enter'){e.preventDefault();bNew()}}});
+function snap(){window.claude?.hot?.snapshot?.(()=>({m12,K,T,rcur,a:aa?.get(),b:ab?.get(),calc:Object.fromEntries(CI.map(i=>[i,$('#'+i).value]))}))}
+function start(d){d=d||{};if(d.calc)for(const i of CI)if(d.calc[i]!=null)$('#'+i).value=d.calc[i];
+  route();
+  qa=Quiz('qa',$('#quizA'),{...cfg1,key:'ekg-cepat-v1',q:'Irama apa ini?',meta:'Lead II · 25 mm/s · 10 mm/mV · 6 detik',label:'strip irama'});
+  qb=Quiz('qb',$('#quizB'),{...cfg12,key:'ekg-cepat-12-v1',q:'Apa diagnosis EKG ini?',meta:'12 lead · 25 mm/s · 10 mm/mV',label:'12 lead'});
+  aa=Atlas($('#alist'),$('#adetail'),cfg1);ab=Atlas($('#blist'),$('#bdetail'),cfg12);aa.set(d.a);ab.set(d.b);
+  setM12(d.m12==='a'?'a':'q');beatDiagram();calc();
+  if(d.K&&byK[d.K.id]){K=d.K;kList();kRender()}else kStart(CASES[0].id);bNew();
+  if(d.rcur&&byR[d.rcur])rcur=d.rcur;rLoad();if(d.T&&FORMS[d.T.p]){T=d.T;tItem()}else tHome();initShared()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>if("serviceWorker" in navigator&&!window.Capacitor&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+</body>
+</html>

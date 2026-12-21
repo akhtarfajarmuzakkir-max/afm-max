@@ -1,0 +1,19 @@
+{
+  "name": "macca-ekg",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Macca EKG: Membaca Cepat, Tepat, dan Pintar EKG",
+  "scripts": {
+    "assets": "capacitor-assets generate --iconBackgroundColor '#4a0d18' --iconBackgroundColorDark '#4a0d18' --splashBackgroundColor '#4a0d18' --splashBackgroundColorDark '#4a0d18'",
+    "sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^7.6.11"
+  }
+}

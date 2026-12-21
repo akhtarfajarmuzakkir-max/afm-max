@@ -1,0 +1,8 @@
+{
+  "appId": "id.ac.unhas.fk.maccaekg",
+  "appName": "Macca EKG",
+  "webDir": "www",
+  "backgroundColor": "#4a0d18",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" }
+}
