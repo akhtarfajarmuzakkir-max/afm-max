@@ -1,0 +1,8 @@
+Model jantung 3D (tab "Jantung 3D")
+BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+Diubah oleh Tim Macca Magatti: subset struktur jantung (dinding ventrikel, atrium, aorta, trunkus pulmonalis,
+vena kava, vena pulmonalis, arteri koroner), transformasi koordinat, pembagian dinding ventrikel kiri dan kanan,
+pemotongan vena kava inferior, kuantisasi ke format biner, pewarnaan teritori, dan animasi.
+Skrip konversi: tools/heart/prep.py
