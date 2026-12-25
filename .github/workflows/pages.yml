@@ -19,21 +19,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Konfigurasi Firebase dari secret repo
-        env:
-          FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
+      - name: Periksa konfigurasi Firebase
         run: |
-          if [ -z "$FIREBASE_CONFIG" ]; then echo "Firebase belum dikonfigurasi"; exit 0; fi
           node -e '
-            let c;try{c=JSON.parse(process.env.FIREBASE_CONFIG)}catch(e){console.error("::error::FIREBASE_CONFIG bukan JSON yang valid: "+e.message);process.exit(1)}
-            const k=String(c.apiKey||"");
-            const bad=[...k].map((ch,i)=>/[0-9A-Za-z_-]/.test(ch)?null:i+":U+"+ch.codePointAt(0).toString(16)).filter(Boolean);
-            console.log("apiKey panjang",k.length,"awal",k.slice(0,6),"akhir",k.slice(-4),"karakter asing",bad.join(",")||"tidak ada");
-            if(!/^AIza[0-9A-Za-z_-]{35}$/.test(k)){console.error("::error::apiKey di FIREBASE_CONFIG tidak berformat kunci Firebase (AIza + 35 karakter)");process.exit(1)}
-            for(const f of ["authDomain","projectId","appId"])if(!c[f]){console.error("::error::FIREBASE_CONFIG tidak memuat "+f);process.exit(1)}
-            require("fs").writeFileSync("www/firebase-config.js","window.MACCA_FB="+JSON.stringify(c)+";\n");
-          '
-          code=$(curl -s -o /tmp/fbchk.json -w '%{http_code}' -X POST "https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri?key=$(node -p 'JSON.parse(process.env.FIREBASE_CONFIG).apiKey')" -H 'Content-Type: application/json' -d '{"identifier":"cek@example.com","continueUri":"https://localhost"}')
+            global.window={};require("vm").runInNewContext(require("fs").readFileSync("www/firebase-config.js","utf8"),{window});const c=window.MACCA_FB||{};
+            const k=String(c.apiKey||"");const bad=[...k].map((ch,i)=>/[0-9A-Za-z_-]/.test(ch)?null:i+":U+"+ch.codePointAt(0).toString(16)).filter(Boolean);
+            console.log("apiKey panjang",k.length,"karakter asing",bad.join(",")||"tidak ada");
+            if(!/^AIza[0-9A-Za-z_-]{35}$/.test(k)){console.error("::error::apiKey Firebase tidak valid (mungkin tersalin dalam bentuk tersamar)");process.exit(1)}
+            for(const f of ["authDomain","projectId","appId"])if(!c[f]){console.error("::error::Konfigurasi Firebase tidak memuat "+f);process.exit(1)}
+            require("fs").writeFileSync("/tmp/fbkey",k);'
+          code=$(curl -s -o /tmp/fbchk.json -w '%{http_code}' -X POST "https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri?key=$(cat /tmp/fbkey)" -H 'Content-Type: application/json' -d '{"identifier":"cek@example.com","continueUri":"https://localhost"}')
           if [ "$code" != "200" ]; then echo "::error::Firebase menolak apiKey (HTTP $code)"; grep -o '"message": "[^"]*"' /tmp/fbchk.json; exit 1; fi
           echo "Firebase aktif (apiKey diterima Firebase)"
       - uses: actions/upload-pages-artifact@v3

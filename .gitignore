@@ -3,4 +3,3 @@ dist/
 .DS_Store
 *.jks
 *.keystore
-www/firebase-config.js
