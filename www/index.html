@@ -629,7 +629,7 @@ function Quiz(p,box,cfg){
 function Atlas(listEl,detEl,cfg){
   const by=Object.fromEntries(cfg.list.map(x=>[x.id,x]));let cur=cfg.list[0].id,seed=11;
   function list(){const gs=[...new Set(cfg.list.map(x=>x.g))];
-    listEl.innerHTML=gs.map(g=>`<h4>${esc(g)}</h4>`+cfg.list.filter(x=>x.g===g).map(x=>`<button data-a="${x.id}" aria-pressed="${x.id===cur}">${esc(x.n)}${x.baru?' <span class="tg new">Baru</span>':''}</button>`).join('')).join('')}
+    listEl.innerHTML=gs.map(g=>`<h4>${esc(g)}</h4>`+cfg.list.filter(x=>x.g===g).map(x=>`<button data-a="${x.id}" aria-pressed="${x.id===cur}">${esc(x.n)}</button>`).join('')).join('')}
   function show(){const R=by[cur],s=cfg.build(cur,seed);
     detEl.innerHTML=`<div class="row"><h2 style="margin:0">${esc(R.n)}</h2><button data-new>Contoh lain</button></div>
     <div class="scroll" style="margin-top:12px"><div class="strip ${cfg.cls||''}">${cfg.render(s)}</div></div><p class="cal"></p>${info(R)}${dl(cfg.meas(s))}${cfg.list===RH||['rbbb','lbbb','wpw'].includes(cur)?`<p><a href="#jantung" data-h3="${cur}">Lihat aktivitas listriknya di Jantung 3D</a></p>`:''}`;
@@ -827,7 +827,7 @@ const byK=Object.fromEntries(CASES.map(c=>[c.id,c]));
 const KKEY='ekg-kasus-v1';let kst={};try{kst=JSON.parse(localStorage.getItem(KKEY))||{}}catch(e){}
 let K=null;
 const ecgHTML=e=>e[0]==='12'?svg12(build12(e[1],e[2])):svgStrip(build1(e[1],e[2]));
-function kList(){$('#klist').innerHTML=CASES.map(c=>{const b=kst[c.id];return `<button data-k="${c.id}" aria-pressed="${K&&K.id===c.id}"><b>${esc(c.t)}</b>${c.baru?' <span class="tg new">Baru</span>':''}<br><span class="note">${esc(c.tag)}${b?` · skor terbaik ${b.best}%`:''}</span></button>`}).join('')}
+function kList(){$('#klist').innerHTML=CASES.map(c=>{const b=kst[c.id];return `<button data-k="${c.id}" aria-pressed="${K&&K.id===c.id}"><b>${esc(c.t)}</b><br><span class="note">${esc(c.tag)}${b?` · skor terbaik ${b.best}%`:''}</span></button>`}).join('')}
 function kStart(id){const C=byK[id];K={id,si:0,vit:{...C.vit},prev:{},path:[],ans:null,ecg:null,done:false};kEnter();kList()}
 function kEnter(){const C=byK[K.id],st=C.stages[K.si];K.prev={...K.vit};if(st.vit)Object.assign(K.vit,st.vit);if(st.ecg)K.ecg=[...st.ecg,Math.floor(Math.random()*1e9)];kRender()}
 function kRender(){
@@ -881,7 +881,7 @@ const PAIRS=[
 const nm=e=>(e[0]==='12'?byId12:byId1)[e[1]].n;
 const BKEY='ekg-banding-v1';let bst={n:0,c:0};try{const x=JSON.parse(localStorage.getItem(BKEY));if(x&&x.n!=null)bst=x}catch(e){}
 let B=null;
-$('#psel').innerHTML='<option value="-1">Semua pasangan, acak</option>'+PAIRS.map((p,i)=>`<option value="${i}">${esc(nm(p.a))} vs ${esc(nm(p.b))}${p.baru?' (baru)':''}</option>`).join('');
+$('#psel').innerHTML='<option value="-1">Semua pasangan, acak</option>'+PAIRS.map((p,i)=>`<option value="${i}">${esc(nm(p.a))} vs ${esc(nm(p.b))}</option>`).join('');
 function bNew(){const sel=+$('#psel').value,pi=sel>=0?sel:Math.floor(Math.random()*PAIRS.length),P=PAIRS[pi],swap=Math.random()<0.5;
   const L=swap?[P.b,P.a]:[P.a,P.b],tgt=Math.random()<0.5?0:1;
   B={pi,L:L.map(e=>[...e,Math.floor(Math.random()*1e9)]),tgt,ans:null};bRender()}
@@ -989,7 +989,7 @@ const byR=Object.fromEntries(RITEMS.map(x=>[x.id,x]));
 const SCALE=[[4,'Akurat dan relevan'],[3,'Perlu revisi minor'],[2,'Perlu revisi mayor'],[1,'Tidak akurat atau tidak relevan']];
 const VKEY='ekg-ulasan-v1';let rv=lsGet(VKEY,{kual:'',items:{}}),rvReady=false,rcur=RITEMS[0].id,rvTimer=0;
 function rList(){const gs=[...new Set(RITEMS.map(x=>x.g))];
-  $('#rlist').innerHTML=`<p class="note">${Object.keys(rv.items).length} dari ${RITEMS.length} butir sudah dinilai.</p>`+gs.map(g=>`<h4>${esc(g)}</h4>`+RITEMS.filter(x=>x.g===g).map(x=>`<button data-r="${x.id}" aria-pressed="${x.id===rcur}">${rv.items[x.id]?'<span class="tg s2">'+rv.items[x.id].r+'</span> ':''}${esc(x.n)}${x.b?' <span class="tg new">Baru</span>':''}</button>`).join('')).join('')}
+  $('#rlist').innerHTML=`<p class="note">${Object.keys(rv.items).length} dari ${RITEMS.length} butir sudah dinilai.</p>`+gs.map(g=>`<h4>${esc(g)}</h4>`+RITEMS.filter(x=>x.g===g).map(x=>`<button data-r="${x.id}" aria-pressed="${x.id===rcur}">${rv.items[x.id]?'<span class="tg s2">'+rv.items[x.id].r+'</span> ':''}${esc(x.n)}</button>`).join('')).join('')}
 function rPreview(id){const[k,v]=id.split(':');
   if(k==='r'){const s=build1(v,11);return `<div class="scroll"><div class="strip">${svgStrip(s)}</div></div>${info(byId1[v])}`}
   if(k==='t'){const s=build12(v,11);return `<div class="scroll"><div class="strip wide">${svg12(s)}</div></div>${info(byId12[v])}`}
