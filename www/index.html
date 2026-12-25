@@ -104,6 +104,11 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;bo
 .vit div.chg{border-color:var(--acc)}
 .vit small{display:block;color:var(--mut);font-size:13px}.vit b{font-size:20px;line-height:1.2}
 .stx{font-size:17px}
+nav a[hidden]{display:none}
+.pgnote{margin-bottom:16px;border-color:#ffc60b;border-width:2px}.pgnote p{margin-top:0}
+.live{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);animation:lv 1.6s ease-in-out infinite}@keyframes lv{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.live{animation:none}}
+.pgt tr[data-pg]{cursor:pointer}.pgt tr[data-pg]:hover,.pgt tr[aria-selected=true]{background:var(--paper)}.pgt tr:focus-visible{outline:3px solid var(--acc)}.pgd{margin-top:16px}#pgbox .bar{grid-template-columns:minmax(0,1fr) 6em}@media(min-width:900px){.pg2{grid-template-columns:1fr 1fr}}
 .hwrap{position:relative;margin-top:12px}#hcv{display:block;width:100%;border-radius:12px;background:radial-gradient(circle at 50% 45%,var(--card),var(--paper));touch-action:none;cursor:grab}#hov{position:absolute;inset:0;width:100%;pointer-events:none}.hload[hidden]{display:none}.hload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;color:var(--mut)}
 #hcv:active{cursor:grabbing}#hcv:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .hcard .row{gap:10px;flex-wrap:wrap}.chk input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--acc)}.chk{display:inline-flex;gap:6px;align-items:center;margin-left:10px;font-size:14px;color:var(--ink)}
@@ -173,6 +178,7 @@ footer{color:var(--mut);font-size:13px}
     <a href="#validasi" data-v="validasi">Validasi</a>
     <a href="#belajar" data-v="belajar">Metode 8 langkah</a>
     <a href="#jantung" data-v="jantung">Jantung 3D</a>
+    <a href="#pantau" data-v="pantau" id="navpantau" hidden>Progres mahasiswa</a>
     <a href="#tentang" data-v="tentang">Tentang</a>
   </nav>
 </div></header>
@@ -287,6 +293,10 @@ footer{color:var(--mut);font-size:13px}
 
 <section id="v-jantung" hidden>
   <div id="heartbox"></div>
+</section>
+
+<section id="v-pantau" hidden>
+  <div class="card" id="pgbox"><h2>Progres mahasiswa</h2><p class="note">Halaman ini hanya untuk pemilik aplikasi.</p></div>
 </section>
 
 <section id="v-tentang" hidden>
@@ -581,7 +591,7 @@ function Quiz(p,box,cfg){
   const el=s=>document.getElementById(p+s),L=cfg.list,by=Object.fromEntries(L.map(x=>[x.id,x]));
   const blank=()=>({s:{},n:0,c:0,time:0,streak:0,best:0});let st=blank(),Q=null;
   try{const x=JSON.parse(localStorage.getItem(cfg.key));if(x&&x.s)st=x}catch(e){}
-  const save=()=>{try{localStorage.setItem(cfg.key,JSON.stringify(st))}catch(e){}};
+  const save=()=>{try{localStorage.setItem(cfg.key,JSON.stringify(st))}catch(e){}pgTouch()};
   function pick(){const w=L.map(x=>{const a=st.s[x.id]||{n:0,c:0};return 1+3*(1-(a.c+1)/(a.n+2))});
     let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while((r-=w[i])>0&&i<w.length-1)i++;
     return Q&&L[i].id===Q.id&&Math.random()<0.7?pick():L[i].id}
@@ -624,7 +634,7 @@ function Atlas(listEl,detEl,cfg){
     detEl.innerHTML=`<div class="row"><h2 style="margin:0">${esc(R.n)}</h2><button data-new>Contoh lain</button></div>
     <div class="scroll" style="margin-top:12px"><div class="strip ${cfg.cls||''}">${cfg.render(s)}</div></div><p class="cal"></p>${info(R)}${dl(cfg.meas(s))}${cfg.list===RH||['rbbb','lbbb','wpw'].includes(cur)?`<p><a href="#jantung" data-h3="${cur}">Lihat aktivitas listriknya di Jantung 3D</a></p>`:''}`;
     caliper(detEl.querySelector('.strip'),detEl.querySelector('.cal'));snap()}
-  listEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.a;seed=11;list();show()});
+  listEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.a;aktAdd('atlas',cur);seed=11;list();show()});
   detEl.addEventListener('click',e=>{const h3=e.target.closest('[data-h3]');if(h3){e.preventDefault();location.hash='#jantung';route();HEART.rhythm(h3.dataset.h3);return}if(e.target.closest('[data-new]')){seed=Math.floor(Math.random()*1e9);show()}});
   return{get:()=>({cur,seed}),set(d){if(d&&by[d.cur]){cur=d.cur;seed=d.seed||11}list();show()}};
 }
@@ -840,7 +850,7 @@ function kCtx(){const C=byK[K.id],st=C.stages[K.si],o=st.o[K.ans],best=st.o.redu
    extra:`Kasus: ${C.t}\n${C.ring}\nTahap ${K.si+1}: ${st.txt}\nTanda vital: ${Object.entries(K.vit).map(([k,v])=>k+' '+v).join(', ')}\nPertanyaan: ${st.q}\nPilihan dan umpan balik tervalidasi:\n${st.o.map(x=>`- ${x.t} [${['keliru','kurang optimal','tepat'][x.s]}]: ${x.fb}`).join('\n')}\nPilihan peserta: ${o.t}\nPelajaran kunci kasus: ${C.learn.join(' ')}`}}
 function kAnswer(i){const st=byK[K.id].stages[K.si],o=st.o[i];if(K.ans!==null)return;K.ans=i;K.path.push({t:o.t,s:o.s,fb:o.fb});K.prev={...K.vit};if(o.vit)Object.assign(K.vit,o.vit);kRender()}
 function kGo(){const C=byK[K.id],o=C.stages[K.si].o[K.ans];K.si=o.next??K.si+1;K.ans=null;
-  if(K.si>=C.stages.length){K.done=true;const sc=Math.round(100*K.path.reduce((a,p)=>a+p.s,0)/(2*K.path.length)),b=kst[K.id]||{best:0,n:0};b.best=Math.max(b.best,sc);b.n++;kst[K.id]=b;try{localStorage.setItem(KKEY,JSON.stringify(kst))}catch(e){}kList();K.prev={...K.vit};kRender()}
+  if(K.si>=C.stages.length){K.done=true;const sc=Math.round(100*K.path.reduce((a,p)=>a+p.s,0)/(2*K.path.length)),b=kst[K.id]||{best:0,n:0};b.best=Math.max(b.best,sc);b.n++;kst[K.id]=b;try{localStorage.setItem(KKEY,JSON.stringify(kst))}catch(e){}pgTouch();kList();K.prev={...K.vit};kRender()}
   else kEnter()}
 $('#klist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)kStart(b.dataset.k)});
 $('#kdetail').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
@@ -885,14 +895,14 @@ function bRender(){const P=PAIRS[B.pi],X=nm(P.a),Y=nm(P.b);
    <button class="pri" data-bn style="margin-top:14px">Pasangan berikutnya (Enter)</button></div>`;
   $('#bbox').innerHTML=h;$('#bscore').textContent=bst.n?`${bst.c} dari ${bst.n} benar (${Math.round(100*bst.c/bst.n)}%)`:'Belum ada jawaban';
   $('#bbox').querySelectorAll('.strip').forEach(s=>caliper(s,s.parentNode.nextElementSibling))}
-function bAnswer(i){if(B.ans!==null)return;B.ans=i;bst.n++;if(i===B.tgt)bst.c++;try{localStorage.setItem(BKEY,JSON.stringify(bst))}catch(e){}bRender()}
+function bAnswer(i){if(B.ans!==null)return;B.ans=i;bst.n++;if(i===B.tgt)bst.c++;try{localStorage.setItem(BKEY,JSON.stringify(bst))}catch(e){}pgTouch();bRender()}
 $('#bbox').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.b!==undefined)bAnswer(+t.dataset.b);else if('btut' in t.dataset){const P=PAIRS[B.pi],e=B.L[B.tgt],o=B.L[1-B.tgt],L=e[0]==='12'?byId12:byId1,ok=B.ans===B.tgt;t.parentNode.remove();
     Tutor($('#bbox .tuthost'),{mode:ok?'right':'wrong',truth:L[e[1]],chosen:ok?L[e[1]]:L[o[1]],pair:P,meas:null,extra:`Latihan diagnosis banding: dua EKG ditampilkan berdampingan (EKG ${'AB'[B.tgt]} = ${nm(e)}, EKG ${'AB'[1-B.tgt]} = ${nm(o)}). Peserta diminta memilih EKG yang menunjukkan ${nm(e)} dan memilih EKG ${'AB'[B.ans]}.`})}else if('bn' in t.dataset)bNew()});
 $('#psel').addEventListener('change',bNew);
 
 /* ================= shared storage (db) ================= */
 let DB=null,USER=null,UID=null,OWNER=false;
-const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(k==='ekg-tes-v1')pgTouch()};
 function lg(x){const g=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);let s=1.000000000190015;for(const c of g)s+=c/++y;return -t+Math.log(2.5066282746310005*s/x)}
 function bcf(a,b,x){const F=1e-300;let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<F)d=F;d=1/d;let h=d;for(let m=1;m<=300;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;const e=d*c;h*=e;if(Math.abs(e-1)<3e-14)break}return h}
 function ibeta(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lg(a+b)-lg(a)-lg(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*bcf(a,b,x)/a:1-bt*bcf(b,a,1-x)/b}
@@ -1032,7 +1042,7 @@ async function initShared(){const use=window.claude?.use;if(!use)return;
   try{DB=await use('db')}catch(e){DB=null}try{USER=await use('user')}catch(e){USER=null}
   if(USER){try{UID=await USER.id()}catch(e){}try{OWNER=!!(await USER.isOwner())||!!(await USER.canEdit())}catch(e){}}
   if(DB&&UID){tLoad();rLoad()}else{tHome()}
-  if(OWNER&&DB){dash();cvi()}}
+  if(OWNER&&DB){dash();cvi();pgStart()}else if(DB&&UID){pgNotice();pgTouch()}}
 /* ================= Tutor Macca (Sokratik) ================= */
 let SAMPLE=null;
 const TUT_RULES=`Anda adalah Tutor Macca, tutor membaca EKG bergaya Sokratik di aplikasi pembelajaran Macca EKG (FK UNHAS). Peserta bisa mahasiswa kedokteran, dokter umum, residen, atau spesialis.
@@ -1063,7 +1073,7 @@ function tutScript(c){const t=c.truth,ch=c.chosen,P=c.pair||pairOf(t?.id,ch?.id)
   if(c.mode==='wrong')return[`Anda memilih ${ch.n}. Temuan apa di EKG ini yang membuat Anda memilih itu? Sebutkan dari laju, irama, gelombang P, PR, atau QRS.`,
     `Mari uji pilihan itu. Ciri ${ch.n}:\n${ch.ciri.map(x=>'- '+x).join('\n')}\n\nPengukuran EKG ini:\n${ms}\n\nCiri mana yang ternyata tidak terpenuhi?`,sum()];
   return[`Tepat. Temuan apa yang paling meyakinkan Anda, dan diagnosis banding apa yang Anda singkirkan?`,sum()]}
-function Tutor(host,c,onDone){
+function Tutor(host,c,onDone){aktAdd('tutor');
   host.innerHTML=`<div class="tutor" role="region" aria-label="Tutor Macca"><div class="th"><b>Tutor Macca</b><span class="tag"></span></div><div class="tlog" aria-live="polite"></div>
    <form class="tin"><textarea rows="2" aria-label="Jawaban Anda untuk tutor" placeholder="Tulis penalaran Anda…"></textarea><div class="tbtn"><button class="pri" type="submit">Kirim</button>${c.mode==='hint'?'':'<button type="button" data-tend>Jelaskan sekarang</button>'}</div></form><p class="note tnote"></p></div>`;
   const log=host.querySelector('.tlog'),form=host.querySelector('form'),ta=form.querySelector('textarea'),sendB=form.querySelector('[type=submit]');
@@ -1089,6 +1099,51 @@ function Tutor(host,c,onDone){
   host.querySelector('[data-tend]')?.addEventListener('click',()=>{if(!ai){si=script.length-1;offline()}else step('Tolong jelaskan sekarang dan tutup dengan Ringkasan.')});
   mode();step(null);host.scrollIntoView({block:'nearest',behavior:'smooth'});
   return{abort(){done=true}}}
+/* ================= pemantauan progres (dosen) ================= */
+const AKEY='ekg-aktivitas-v1',PKEY='ekg-progres-ok-v1';let akt=lsGet(AKEY,{tutor:0,jantung:0,atlas:0,lihat:{}}),pgTimer=0,pgLast='',pgBusy=false,PGROWS=[],pgUnsub=null,pgSel=null;
+function aktAdd(k,id){akt[k]=(akt[k]||0)+1;if(id){akt.lihat=akt.lihat||{};akt.lihat[id]=1}lsSet(AKEY,akt);pgTouch()}
+function pgCollect(){const q=k=>{const x=lsGet(k,null);if(!x||!x.s)return null;const s={};for(const[id,a]of Object.entries(x.s))if(a.n)s[id]=[a.n,a.c];return{n:x.n,c:x.c,t:Math.round(x.time||0),best:x.best||0,s}};
+  const k=lsGet(KKEY,{}),ks={};for(const[id,b]of Object.entries(k))ks[id]=[b.best,b.n];const b=lsGet(BKEY,{n:0,c:0}),t=lsGet(TKEY,{});
+  return{kode:(t.kode||'').slice(0,40),irama:q('ekg-cepat-v1'),ekg12:q('ekg-cepat-12-v1'),kasus:ks,banding:{n:b.n||0,c:b.c||0},tutor:akt.tutor||0,jantung:akt.jantung||0,atlas:akt.atlas||0,lihat:Object.keys(akt.lihat||{}).length,
+    tes:{pre:t.pre?[t.pre.score,t.pre.n]:null,post:t.post?[t.post.score,t.post.n]:null}}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&pgTimer){clearTimeout(pgTimer);pgTimer=0;pgSave()}});
+function pgTouch(){if(!DB||!UID||OWNER)return;clearTimeout(pgTimer);pgTimer=setTimeout(pgSave,4000)}
+async function pgSave(){if(pgBusy){pgTouch();return}const d=pgCollect(),j=JSON.stringify(d);if(j===pgLast)return;pgBusy=true;
+  try{await DB.doc('progres/'+UID).set({...d,upd:Date.now()});pgLast=j}catch(e){}pgBusy=false}
+function pgNotice(){if(!DB||!UID||OWNER||lsGet(PKEY,0))return;const n=document.createElement('div');n.className='pgnote card';n.setAttribute('role','status');
+  n.innerHTML='<p><b>Progres belajar Anda dicatat.</b> Ringkasan latihan (jumlah soal dan akurasi per diagnosis, skor kasus, diagnosis banding, pemakaian Tutor dan Jantung 3D, serta nilai pre-test dan post-test) dikirim ke dosen pengampu bersama nama akun Claude dan kode peserta Anda. Isi jawaban Anda ke Tutor tidak dikirim.</p><button class="pri" data-pgok>Mengerti</button>';
+  (document.querySelector('main .wrap')||document.querySelector('main')).prepend(n);n.querySelector('[data-pgok]').addEventListener('click',()=>{lsSet(PKEY,1);n.remove()})}
+const agoTxt=ms=>{const m=Math.round((Date.now()-ms)/60000);return m<1?'baru saja':m<60?m+' menit lalu':m<1440?Math.round(m/60)+' jam lalu':Math.round(m/1440)+' hari lalu'};
+const pct=(c,n)=>n?Math.round(100*c/n):null;
+function pgStart(){$('#navpantau').hidden=false;if(pgUnsub)return;const box=$('#pgbox');box.innerHTML='<h2>Progres mahasiswa</h2><p class="note">Memuat…</p>';
+  const tm=setTimeout(()=>{if(!PGROWS.length)box.querySelector('.note').textContent='Belum ada data progres, atau koneksi lambat.'},10000);
+  try{pgUnsub=DB.collection('progres').onSnapshot(async s=>{clearTimeout(tm);const docs=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}));
+    let names={};try{names=await USER.profiles(docs.map(d=>d.id))}catch(e){}
+    PGROWS=docs.map(d=>({...d,nama:(names[d.id]&&names[d.id].name)||''})).sort((a,b)=>(b.upd||0)-(a.upd||0));pgRender()},e=>{clearTimeout(tm);box.innerHTML='<h2>Progres mahasiswa</h2><p class="note">Data progres belum dapat dimuat.</p>'})}
+  catch(e){box.innerHTML='<h2>Progres mahasiswa</h2><p class="note">Data progres belum dapat dimuat.</p>'}}
+function pgAgg(key){const m={};for(const r of PGROWS){const s=r[key]?.s||{};for(const[id,[n,c]]of Object.entries(s)){m[id]=m[id]||[0,0];m[id][0]+=n;m[id][1]+=c}}return m}
+function pgRender(){const box=$('#pgbox'),R=PGROWS,now=Date.now(),act=R.filter(r=>now-(r.upd||0)<86400000).length;
+  const tot=k=>R.reduce((a,r)=>a+(r[k]?.n||0),0),cor=k=>R.reduce((a,r)=>a+(r[k]?.c||0),0);
+  const weak=(key,L)=>Object.entries(pgAgg(key)).filter(([,v])=>v[0]>=5).map(([id,[n,c]])=>[id,100*c/n,n]).sort((a,b)=>a[1]-b[1]).slice(0,6).map(([id,p,n])=>`<div class="bar"><div class="t"><div class="f" style="width:${p}%"></div><div class="l">${esc(L[id]?.n||id)}</div></div><div class="n">${Math.round(p)}% · ${n}</div></div>`).join('')||'<p class="note">Belum cukup data (minimal 5 jawaban per diagnosis).</p>';
+  const nk=CASES.length,cell=(q)=>q&&q.n?`${q.n} · ${pct(q.c,q.n)}%`:'–';
+  box.innerHTML=`<div class="row"><h2 style="margin:0">Progres mahasiswa</h2><div class="row"><span class="live" aria-hidden="true"></span><span class="note">Diperbarui otomatis</span><button data-pgcsv data-l="Salin data (CSV)">Salin data (CSV)</button></div></div>
+  <p class="note">Hanya terlihat oleh pemilik dan editor aplikasi. Data dikirim dari versi web di Claude; progres di APK dan versi iPhone tersimpan di perangkat masing-masing.</p>
+  <div class="kpis k4"><div><div class="big">${R.length}</div><small>mahasiswa tercatat</small></div><div><div class="big">${act}</div><small>aktif dalam 24 jam terakhir</small></div>
+   <div><div class="big">${tot('irama')+tot('ekg12')}</div><small>soal latihan dikerjakan (irama + 12 lead)</small></div><div><div class="big">${pct(cor('irama')+cor('ekg12'),tot('irama')+tot('ekg12'))??'–'}%</div><small>akurasi rata-rata kelas</small></div></div>
+  <div class="grid pg2" style="margin-top:16px"><div><h3>Irama tersulit bagi kelas</h3><div class="bars">${weak('irama',byId1)}</div></div><div><h3>EKG 12 lead tersulit bagi kelas</h3><div class="bars">${weak('ekg12',byId12)}</div></div></div>
+  <h3 style="margin-top:24px">Per mahasiswa</h3><p class="note">Pilih baris untuk melihat rincian. Angka latihan: jumlah soal · akurasi.</p><div class="scroll"><table class="stack pgt"><thead><tr><th>Kode</th><th>Nama akun</th><th>Terakhir aktif</th><th>Latihan irama</th><th>EKG 12 lead</th><th>Kasus selesai</th><th>Diagnosis banding</th><th>Tutor</th><th>Jantung 3D</th><th>Pre → post</th></tr></thead><tbody>
+  ${R.map(r=>{const ks=Object.values(r.kasus||{}),kb=ks.length?Math.round(ks.reduce((a,x)=>a+x[0],0)/ks.length):null;const t=r.tes||{};
+    return `<tr data-pg="${esc(r.id)}" tabindex="0" aria-selected="${pgSel===r.id}"><td>${esc(r.kode||'–')}</td><td>${esc(r.nama||'—')}</td><td>${r.upd?agoTxt(r.upd):'–'}</td><td>${cell(r.irama)}</td><td>${cell(r.ekg12)}</td><td>${ks.length}/${nk}${kb!=null?` · rata-rata ${kb}%`:''}</td><td>${r.banding?.n?`${r.banding.n} · ${pct(r.banding.c,r.banding.n)}%`:'–'}</td><td>${r.tutor||0}×</td><td>${r.jantung||0}×</td><td>${t.pre?t.pre[0]+'/'+t.pre[1]:'–'} → ${t.post?t.post[0]+'/'+t.post[1]:'–'}</td></tr>`}).join('')||`<tr><td colspan="10">Belum ada mahasiswa yang tercatat.</td></tr>`}</tbody></table></div><div id="pgdet"></div>`;
+  pgDetail()}
+function pgDetail(){const el=$('#pgdet');if(!el)return;const r=PGROWS.find(x=>x.id===pgSel);if(!r){el.innerHTML='';return}
+  const bars=(q,L)=>{const s=q?.s||{};return L.filter(x=>s[x.id]).map(x=>{const[n,c]=s[x.id],p=pct(c,n);return `<div class="bar"><div class="t"><div class="f ${p>=80&&n>=3?'hi':''}" style="width:${p}%"></div><div class="l">${esc(x.n)}</div></div><div class="n">${p}% · ${n}</div></div>`}).join('')||'<p class="note">Belum ada.</p>'};
+  el.innerHTML=`<div class="card pgd"><h3>${esc(r.nama||r.kode||'Mahasiswa')}${r.kode?` · ${esc(r.kode)}`:''}</h3><p class="note">Terakhir aktif ${r.upd?agoTxt(r.upd):'–'}. Atlas dibuka ${r.atlas||0}×, ${r.lihat||0} materi berbeda dilihat.</p>
+   <div class="grid pg2"><div><h4>Latihan irama</h4><div class="bars">${bars(r.irama,RH)}</div></div><div><h4>EKG 12 lead</h4><div class="bars">${bars(r.ekg12,C12)}</div></div></div>
+   <h4>Kasus klinis</h4><ul>${CASES.map(c=>{const k=r.kasus?.[c.id];return `<li>${esc(c.t)}: ${k?`skor terbaik ${k[0]}% (${k[1]}× dikerjakan)`:'belum dikerjakan'}</li>`}).join('')}</ul></div>`}
+$('#pgbox').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&'pgcsv' in b.dataset){const head=['kode','nama_akun','terakhir_aktif','irama_soal','irama_benar','ekg12_soal','ekg12_benar','kasus_selesai','banding_soal','banding_benar','tutor_sesi','jantung3d_dibuka','pre','post',...CASES.map(c=>'kasus_'+c.id)];
+  copyText(b,[head.join(','),...PGROWS.map(r=>[r.kode||'',r.nama,r.upd?new Date(r.upd).toISOString():'',r.irama?.n||0,r.irama?.c||0,r.ekg12?.n||0,r.ekg12?.c||0,Object.keys(r.kasus||{}).length,r.banding?.n||0,r.banding?.c||0,r.tutor||0,r.jantung||0,r.tes?.pre?r.tes.pre[0]:'',r.tes?.post?r.tes.post[0]:'',...CASES.map(c=>r.kasus?.[c.id]?.[0]??'')].map(csvCell).join(','))].join('\n'));return}
+  const tr=e.target.closest('tr[data-pg]');if(tr){pgSel=pgSel===tr.dataset.pg?null:tr.dataset.pg;$('#pgbox').querySelectorAll('tr[data-pg]').forEach(x=>x.setAttribute('aria-selected',x.dataset.pg===pgSel));pgDetail()}});
+$('#pgbox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-pg]'))e.target.click()});
 /* ================= Jantung 3D (model anatomi BodyParts3D, WebGL) ================= */
 const HEART_URL='heart.bin';
 function Heart3D(){
@@ -1391,12 +1446,12 @@ function Heart3D(){
 /* ================= wiring ================= */
 const cfg1={list:RH,build:build1,render:s=>svgStrip(s),meas:meas1},cfg12={list:C12,build:build12,render:svg12,meas:meas12,cls:'wide'};
 let HEART=null,view='latihan',m12='q',qa,qb,aa,ab;
-const VIEWS=['latihan','ekg12','kasus','banding','atlas','evaluasi','validasi','belajar','jantung','tentang'];
+const VIEWS=['latihan','ekg12','kasus','banding','atlas','evaluasi','validasi','belajar','jantung','pantau','tentang'];
 function setM12(m){m12=m;$('#quizB').hidden=m!=='q';$('#atlB').hidden=m!=='a';$('#m12q').setAttribute('aria-pressed',m==='q');$('#m12a').setAttribute('aria-pressed',m==='a');snap()}
 $('#m12q').addEventListener('click',()=>setM12('q'));$('#m12a').addEventListener('click',()=>setM12('a'));
 function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'latihan';
   for(const v of VIEWS)$('#v-'+v).hidden=v!==view;
-  if(view==='jantung'){HEART=HEART||Heart3D();HEART.show()}else HEART?.hide();
+  if(view==='jantung'){HEART=HEART||Heart3D();HEART.show();aktAdd('jantung')}else HEART?.hide();
   for(const a of document.querySelectorAll('nav a'))a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');document.querySelector('nav a[aria-current]')?.scrollIntoView({inline:'nearest',block:'nearest'})}
 addEventListener('hashchange',route);
 addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;if(view==='latihan')qa?.key(e);else if(view==='ekg12'&&m12==='q')qb?.key(e);
