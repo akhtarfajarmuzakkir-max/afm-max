@@ -2,7 +2,7 @@
 import {initializeApp} from 'firebase/app';
 import {connectAuthEmulator,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserPopupRedirectResolver,GoogleAuthProvider,signInWithPopup,
   signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,updateProfile,onAuthStateChanged,signOut} from 'firebase/auth';
-import {connectFirestoreEmulator,initializeFirestore,doc,setDoc,collection,onSnapshot,serverTimestamp} from 'firebase/firestore';
+import {connectFirestoreEmulator,initializeFirestore,doc,setDoc,collection,onSnapshot,serverTimestamp,getDocs,query,limit} from 'firebase/firestore';
 let app,auth,db;
 const MSG={'auth/invalid-credential':'Email atau kata sandi salah.','auth/wrong-password':'Email atau kata sandi salah.','auth/user-not-found':'Akun belum terdaftar.',
   'auth/email-already-in-use':'Email ini sudah terdaftar. Pilih Masuk.','auth/weak-password':'Kata sandi minimal 6 karakter.','auth/invalid-email':'Format email tidak valid.',
@@ -18,6 +18,8 @@ window.MaccaFB={
   emailUp:async(e,p,name)=>{try{const c=await createUserWithEmailAndPassword(auth,e,p);if(name)await updateProfile(c.user,{displayName:name})}catch(x){err(x)}},
   reset:e=>sendPasswordResetEmail(auth,e).catch(err),
   out:()=>signOut(auth),
+  // Dosen dikenali dari aturan keamanan: hanya akun dosen yang boleh membaca seluruh koleksi.
+  canReadAll:()=>getDocs(query(collection(db,'progres'),limit(1))).then(()=>true,()=>false),
   save:(uid,d)=>setDoc(doc(db,'progres',uid),{...d,ts:serverTimestamp()}),
   watchAll:(cb,onErr)=>onSnapshot(collection(db,'progres'),s=>cb(s.docs.map(x=>({id:x.id,...x.data({serverTimestamps:'estimate'})}))),onErr)
 };

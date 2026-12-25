@@ -1153,7 +1153,7 @@ const isNative=()=>!!window.Capacitor?.isNativePlatform?.();
 async function fbBoot(){if(!/^(https?|capacitor):$/.test(location.protocol))return;
   try{await loadJS('firebase-config.js')}catch(e){return}const C=window.MACCA_FB;if(!C||!C.apiKey)return;
   try{await loadJS('fb.js');MaccaFB.init(C)}catch(e){return}
-  MaccaFB.onUser(u=>{FBU=u;const adm=!!u&&(C.admins||[]).includes(u.uid);
+  let seq=0;MaccaFB.onUser(async u=>{const my=++seq;FBU=u;const adm=!!u&&((C.admins||[]).includes(u.uid)||await MaccaFB.canReadAll());if(my!==seq)return;if(u&&FBU)u=FBU;
     if(u&&adm){OWNER=true;PGB=null;pgStart()}else{OWNER=false;$('#navpantau').hidden=true;if(pgUnsub){pgUnsub();pgUnsub=null}
       PGB=u?{save:d=>MaccaFB.save(u.uid,{...d,nama:(FBU.name||'').slice(0,80)})}:null;if(u){pgLast='';pgTouch()}}
     $('#fbcard')?.remove();if(!u&&!lsGet('ekg-fb-nanti',0))fbCard();fbBar()})}
