@@ -108,7 +108,7 @@ nav a[hidden]{display:none}
 .pgnote{margin-bottom:16px;border-color:#ffc60b;border-width:2px}.pgnote p{margin-top:0}
 .live{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);animation:lv 1.6s ease-in-out infinite}@keyframes lv{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.live{animation:none}}
-.pgt tr[data-pg]{cursor:pointer}.pgt tr[data-pg]:hover,.pgt tr[aria-selected=true]{background:var(--paper)}.pgt tr:focus-visible{outline:3px solid var(--acc)}.pgd{margin-top:16px}button.lnk{background:none;border:0;padding:4px 6px;min-height:0;color:var(--acc);text-decoration:underline;font-weight:600;cursor:pointer}.fbf{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.fbf label{display:grid;gap:4px;font-weight:600;font-size:14px}#pgbox .bar{grid-template-columns:minmax(0,1fr) 6em}@media(min-width:900px){.pg2{grid-template-columns:1fr 1fr}}
+.pgt tr[data-pg]{cursor:pointer}.pgt tr[data-pg]:hover,.pgt tr[aria-selected=true]{background:var(--paper)}.pgt tr:focus-visible{outline:3px solid var(--acc)}.pgd{margin-top:16px}.fbbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:16px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px}.fbbar .mut{color:var(--mut)}.fbbar .uid{flex-basis:100%;color:var(--mut)}.fbbar a.btn{text-decoration:none;padding:8px 14px;border-radius:10px;background:var(--acc);color:#fff;font-weight:600}button.lnk{background:none;border:0;padding:4px 6px;min-height:0;color:var(--acc);text-decoration:underline;font-weight:600;cursor:pointer}.fbf{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.fbf label{display:grid;gap:4px;font-weight:600;font-size:14px}#pgbox .bar{grid-template-columns:minmax(0,1fr) 6em}@media(min-width:900px){.pg2{grid-template-columns:1fr 1fr}}
 .hwrap{position:relative;margin-top:12px}#hcv{display:block;width:100%;border-radius:12px;background:radial-gradient(circle at 50% 45%,var(--card),var(--paper));touch-action:none;cursor:grab}#hov{position:absolute;inset:0;width:100%;pointer-events:none}.hload[hidden]{display:none}.hload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;color:var(--mut)}
 #hcv:active{cursor:grabbing}#hcv:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .hcard .row{gap:10px;flex-wrap:wrap}.chk input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--acc)}.chk{display:inline-flex;gap:6px;align-items:center;margin-left:10px;font-size:14px;color:var(--ink)}
@@ -321,7 +321,6 @@ footer{color:var(--mut);font-size:13px}
   </div>
 </section>
 
-<div id="fbbar" class="note" hidden style="margin-top:20px"></div>
 <footer style="margin-top:28px">Strip dan EKG 12 lead dibuat komputer untuk latihan pengenalan pola. Bukan pengganti rekaman pasien, interpretasi klinis, atau pedoman resusitasi resmi.</footer>
 </div></main>
 
@@ -1151,14 +1150,17 @@ $('#pgbox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches(
 const loadJS=src=>new Promise((ok,no)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=no;document.head.appendChild(x)});
 const isNative=()=>!!window.Capacitor?.isNativePlatform?.();
 async function fbBoot(){if(!/^(https?|capacitor):$/.test(location.protocol))return;
-  try{await loadJS('firebase-config.js')}catch(e){return}const C=window.MACCA_FB;if(!C||!C.apiKey)return;
-  try{await loadJS('fb.js');MaccaFB.init(C)}catch(e){return}
+  const warn=t=>{if(!/github\.io$/.test(location.hostname)&&!isNative())return;let b=$('#fbbar');if(!b){b=document.createElement('div');b.id='fbbar';b.className='fbbar';(document.querySelector('main .wrap')||document.querySelector('main')).prepend(b)}b.textContent=t};
+  try{await loadJS('firebase-config.js')}catch(e){warn('Login dosen dan mahasiswa belum aktif: konfigurasi Firebase tidak termuat. Muat ulang halaman.');return}const C=window.MACCA_FB;if(!C||!C.apiKey)return;
+  try{await loadJS('fb.js');MaccaFB.init(C)}catch(e){warn('Login belum aktif: modul Firebase gagal dimuat. Periksa koneksi lalu muat ulang.');return}
   let seq=0;MaccaFB.onUser(async u=>{const my=++seq;FBU=u;const adm=!!u&&((C.admins||[]).includes(u.uid)||await MaccaFB.canReadAll());if(my!==seq)return;if(u&&FBU)u=FBU;
     if(u&&adm){OWNER=true;PGB=null;pgStart()}else{OWNER=false;$('#navpantau').hidden=true;if(pgUnsub){pgUnsub();pgUnsub=null}
       PGB=u?{save:d=>MaccaFB.save(u.uid,{...d,nama:(FBU.name||'').slice(0,80)})}:null;if(u){pgLast='';pgTouch()}}
     $('#fbcard')?.remove();if(!u&&!lsGet('ekg-fb-nanti',0))fbCard();fbBar()})}
-function fbBar(){const b=$('#fbbar');b.hidden=false;
-  if(FBU){b.innerHTML=`Masuk sebagai <b></b>. ${OWNER?'Anda masuk sebagai dosen.':'Progres latihan Anda terkirim ke dosen.'} <button class="lnk" data-fbout>Keluar</button>`;b.querySelector('b').textContent=FBU.name||FBU.email}
+function fbBar(){let b=$('#fbbar');if(!b){b=document.createElement('div');b.id='fbbar';b.className='fbbar';b.setAttribute('role','status')}(document.querySelector('main .wrap')||document.querySelector('main')).prepend(b);
+  if(FBU){b.innerHTML=`<span>Masuk sebagai <b></b> <span class="mut"></span>. ${OWNER?'Akun ini dikenali sebagai <b>dosen</b>.':'Progres latihan Anda terkirim ke dosen.'}</span>${OWNER?'<a class="btn pri" href="#pantau">Buka Progres mahasiswa</a>':''}<button class="lnk" data-fbout>Keluar</button><small class="uid">UID: <code></code></small>`;
+    b.querySelector('b').textContent=FBU.name||FBU.email;b.querySelector('.mut').textContent=FBU.email&&FBU.name?'('+FBU.email+')':'';b.querySelector('code').textContent=FBU.uid;
+    if(OWNER)$('#navpantau').scrollIntoView({block:'nearest',inline:'center'})}
   else b.innerHTML='Belum masuk, jadi progres Anda belum terkirim ke dosen. <button class="lnk" data-fbin>Masuk</button>'}
 function fbCard(){const n=document.createElement('div');n.id='fbcard';n.className='pgnote card';
   n.innerHTML=`<h3 style="margin-top:0">Masuk agar progres Anda terpantau dosen</h3>
