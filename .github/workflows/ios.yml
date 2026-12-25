@@ -13,6 +13,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Konfigurasi Firebase dari secret repo
+        env:
+          FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
+        run: |
+          if [ -n "$FIREBASE_CONFIG" ]; then printf 'window.MACCA_FB=%s;\n' "$FIREBASE_CONFIG" > www/firebase-config.js; echo "Firebase aktif"; else echo "Firebase belum dikonfigurasi"; fi
       - run: npx cap sync ios
       - name: Kompilasi tanpa tanda tangan (simulator)
         working-directory: ios/App

@@ -6,3 +6,7 @@ Diubah oleh Tim Macca Magatti: subset struktur jantung (dinding ventrikel, atriu
 vena kava, vena pulmonalis, arteri koroner), transformasi koordinat, pembagian dinding ventrikel kiri dan kanan,
 pemotongan vena kava inferior, kuantisasi ke format biner, pewarnaan teritori, dan animasi.
 Skrip konversi: tools/heart/prep.py
+
+----
+Firebase JavaScript SDK (www/fb.js, dibundel dari npm firebase@13.5.1)
+Copyright Google LLC. Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0

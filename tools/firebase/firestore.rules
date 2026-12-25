@@ -1,0 +1,22 @@
+rules_version = '2';
+// Aturan keamanan Firestore untuk Macca EKG.
+// Ganti DOSEN_UID dengan UID akun dosen (Firebase Console → Authentication → Users).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isDosen() {
+      return request.auth != null && request.auth.uid in ['DOSEN_UID'];
+    }
+    match /progres/{uid} {
+      // Mahasiswa hanya membaca dan menulis dokumennya sendiri; dosen membaca semua.
+      allow read: if request.auth != null && (request.auth.uid == uid || isDosen());
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['kode','nama','irama','ekg12','kasus','banding','tutor','jantung','atlas','lihat','tes','upd','ts'])
+        && request.resource.data.kode is string && request.resource.data.kode.size() <= 40
+        && request.resource.data.nama is string && request.resource.data.nama.size() <= 80;
+      allow delete: if isDosen();
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
