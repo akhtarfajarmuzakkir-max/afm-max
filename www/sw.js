@@ -1,4 +1,4 @@
-const CACHE='macca-ekg-v2';
+const CACHE='macca-ekg-v3';
 const FILES=['./','./index.html','./fonts.css','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/apple-touch-icon.png',
 './fonts/public-sans-latin-400-normal.woff2','./fonts/public-sans-latin-600-normal.woff2','./fonts/public-sans-latin-800-normal.woff2',
 './fonts/public-sans-latin-ext-400-normal.woff2','./fonts/public-sans-latin-ext-600-normal.woff2','./fonts/public-sans-latin-ext-800-normal.woff2'];

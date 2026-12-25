@@ -104,6 +104,17 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;bo
 .vit div.chg{border-color:var(--acc)}
 .vit small{display:block;color:var(--mut);font-size:13px}.vit b{font-size:20px;line-height:1.2}
 .stx{font-size:17px}
+#hcv{display:block;width:100%;margin-top:12px;border-radius:12px;background:radial-gradient(circle at 50% 45%,var(--paper),var(--card));touch-action:none;cursor:grab}
+#hcv:active{cursor:grabbing}#hcv:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hcard .row{gap:10px;flex-wrap:wrap}.chk input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--acc)}.chk{display:inline-flex;gap:6px;align-items:center;margin-left:10px;font-size:14px;color:var(--ink)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.lgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.lgrid button{padding:8px 0;min-height:40px}
+.lgrid button[aria-pressed=true],#hside .opts button[aria-pressed=true]{border-color:var(--acc);background:var(--paper)}
+.legend{list-style:none;padding:0;margin:10px 0}.legend li{margin:4px 0}
+.hstrip{position:relative;margin-top:10px}.hcur{position:absolute;top:0;bottom:0;width:2px;background:#ffc60b;box-shadow:0 0 6px #ffc60b;pointer-events:none}
+.hcap{font-weight:600;min-height:48px;margin:10px 0 0}
+#h12 .hl{fill:none;stroke-width:0.9}#h12 .hl.el{stroke:#ff3355;fill:rgba(255,51,85,.10)}#h12 .hl.re{stroke:#3b82f6;fill:rgba(59,130,246,.10)}
+.tg.new{background:#ffc60b;color:#3a2a00;border-color:#e0ab00;font-size:11px;vertical-align:middle}
 .ahead{display:flex;gap:16px;align-items:center;margin-bottom:8px}.ahead h2{margin:0}
 .alogo{background:#4a0d18;border-radius:16px;flex:none}.alogo svg{width:72px;height:72px;display:block;border-radius:16px}
 .slogan2{margin:4px 0 0;color:var(--mut)}.slogan2 b{color:var(--acc);font-weight:800}
@@ -161,6 +172,7 @@ footer{color:var(--mut);font-size:13px}
     <a href="#evaluasi" data-v="evaluasi">Evaluasi</a>
     <a href="#validasi" data-v="validasi">Validasi</a>
     <a href="#belajar" data-v="belajar">Metode 8 langkah</a>
+    <a href="#jantung" data-v="jantung">Jantung 3D</a>
     <a href="#tentang" data-v="tentang">Tentang</a>
   </nav>
 </div></header>
@@ -273,6 +285,10 @@ footer{color:var(--mut);font-size:13px}
   </div>
 </section>
 
+<section id="v-jantung" hidden>
+  <div id="heartbox"></div>
+</section>
+
 <section id="v-tentang" hidden>
   <div class="grid g2">
     <div class="card about">
@@ -313,7 +329,7 @@ function beatV(x,b){
   const rr=b.rr||0.8,q=b.qrs||0.08,k=q/0.08;let v=0;
   if(b.kind==='n'){
     v+=G(x,-0.022*k,0.007*k,-0.08)+G(x,0,0.009*k,b.r||1.1)+G(x,0.022*k,0.008*k,-0.22);
-    const tc=q/2+0.2*Math.sqrt(rr)+0.03,ts=b.tSig||(0.035*Math.sqrt(rr)+0.012);
+    const tc=q/2+0.2*Math.sqrt(rr)+0.03+(b.qtx||0),ts=b.tSig||(0.035*Math.sqrt(rr)+0.012);
     v+=G(x,tc,ts,b.tA??0.3);
     if(b.st)v+=b.st*sg((x-q/2)/0.006)*(1-sg((x-tc-ts)/0.02));
   }else{
@@ -327,6 +343,7 @@ function signal(s,t,r){
   let v=0.035*Math.sin(2*Math.PI*0.22*t+s.wph)+(r()-0.5)*0.012;
   if(s.base==='fib')for(const[a,f,p]of s.w)v+=a*Math.sin(2*Math.PI*f*t+p);
   if(s.base==='vf'){const m=0.55+0.4*Math.sin(2*Math.PI*0.35*t+s.wph);for(const[a,f,p]of s.w)v+=m*a*Math.sin(2*Math.PI*f*t+p)}
+  if(s.base==='tdp'&&t>s.t0){const u=t-s.t0,e=Math.min(1,u/0.35);v+=e*Math.sin(2*Math.PI*0.45*u+s.tph)*(0.95*Math.sin(2*Math.PI*s.tf*u)+0.1*Math.sin(4*Math.PI*s.tf*u))}
   if(s.base==='flut'){const ph=(((t-s.fph)*5)%1+1)%1;v+=ph<0.75?0.08-0.26*(ph/0.75):-0.18+0.26*((ph-0.75)/0.25)}
   for(const p of s.P)if(Math.abs(t-p.t)<0.12)v+=G(t,p.t,0.022,p.a??0.15);
   for(const b of s.beats)v+=beatV(t-b.t,b);
@@ -377,7 +394,23 @@ const RH=[
 {id:'hyperk',g:'Iskemia & elektrolit',n:'Hiperkalemia (T runcing)',make:r=>sinus(r,rand(r,62,85),{qrs:0.1,pA:0.07,b:{tA:0.85,tSig:0.028}}),
  ciri:['Gelombang T tinggi, sempit, dan runcing (tented)','P mendatar, PR memanjang, QRS melebar seiring kalium naik'],kunci:'T lebih tinggi dari R atau berbentuk tenda simetris? Cek kalium.',klin:'Hiperkalemia dengan perubahan EKG adalah kegawatan: periksa kalium dan lindungi jantung sesuai protokol.',std:'T tinggi dan runcing',warn:1},
 {id:'asys',g:'Ventrikel',n:'Asistol',make:r=>({beats:[],P:[]}),
- ciri:['Garis hampir datar tanpa aktivitas listrik','Pastikan bukan lead lepas atau gain terlalu kecil: cek di lebih dari satu lead'],kunci:'Garis datar: cek pasien, sambungan lead, dan gain sebelum menyimpulkan.',klin:'Henti jantung, irama tidak dapat didefibrilasi: RJP dan epinefrin sesuai protokol.',pd:'Tidak ada',prd:'Tidak ada',std:'Tidak ada',warn:1}
+ ciri:['Garis hampir datar tanpa aktivitas listrik','Pastikan bukan lead lepas atau gain terlalu kecil: cek di lebih dari satu lead'],kunci:'Garis datar: cek pasien, sambungan lead, dan gain sebelum menyimpulkan.',klin:'Henti jantung, irama tidak dapat didefibrilasi: RJP dan epinefrin sesuai protokol.',pd:'Tidak ada',prd:'Tidak ada',std:'Tidak ada',warn:1},
+{id:'pac',g:'Atrium',baru:1,n:'Kontraksi atrium prematur (PAC)',make:r=>{const rate=rand(r,64,84),rr=60/rate,s=sinus(r,rate),k=2+Math.floor(r()*2);
+  if(k<s.beats.length-1){const d=s.beats[k].t-(s.beats[k-1].t+rr*0.62);for(let j=k;j<s.beats.length;j++){s.beats[j].t-=d;s.P[j].t-=d}s.P[k].a=0.08;s.P[k].ect=1;
+   const L=s.beats[s.beats.length-1];if(L.t+rr<DUR+0.4){s.beats.push({...L,t:L.t+rr});s.P.push({t:s.P[s.P.length-1].t+rr})}}return s},
+ ciri:['Irama dasar sinus diselingi denyut yang datang lebih awal','Denyut prematur didahului gelombang P yang bentuknya berbeda dari P sinus','QRS sempit, sama seperti denyut sinus; jeda setelahnya tidak kompensasi penuh'],kunci:'Denyut terlalu cepat datang tapi QRS-nya sempit dan ada P di depannya = PAC.',klin:'Umumnya jinak. Pemicu yang sering: kafein, stres, kurang tidur, alkohol, dan penyakit paru.',mo:{'Irama':'Teratur, diselingi denyut prematur sempit','Gelombang P':'Ada; P denyut prematur datang lebih awal dengan bentuk berbeda'}},
+{id:'junc',g:'Atrium',baru:1,n:'Irama junctional',make:r=>sinus(r,rand(r,40,56),{pr:0.09,pA:-0.1}),
+ ciri:['Laju 40–60/menit (irama lolos junctional), teratur','P terbalik di lead II dengan PR < 120 ms, atau P tidak terlihat atau muncul setelah QRS','QRS sempit'],kunci:'QRS sempit dan lambat dengan P terbalik yang menempel di depan QRS: pacu jantung berasal dari sekitar nodus AV.',klin:'Sering muncul sebagai irama lolos saat nodus sinus gagal. Cari penyebab: obat (penyekat beta, penghambat kanal kalsium, digoksin), iskemia inferior, atau disfungsi nodus sinus.',mo:{'Gelombang P':'Terbalik di lead II, tepat sebelum QRS'}},
+{id:'pause',g:'Sinus',baru:1,n:'Henti sinus (sinus arrest)',make:r=>{const s=sinus(r,rand(r,66,84)),k=2+Math.floor(r()*2),g=rand(r,1.7,2.3);
+  for(let j=k;j<s.beats.length;j++){s.beats[j].t+=g;s.P[j].t+=g}s.beats=s.beats.filter(b=>b.t<DUR+0.4);s.P=s.P.filter(p=>p.t<DUR+0.4);return s},
+ ciri:['Irama sinus yang tiba-tiba berhenti: jeda tanpa gelombang P maupun QRS','Panjang jeda bukan kelipatan PP dasar (berbeda dengan blok keluar SA)','Irama sinus kembali setelah jeda'],kunci:'Ukur jeda dengan kaliper lalu bandingkan dengan PP dasar. Jeda lebih dari 3 detik bermakna klinis.',klin:'Bagian dari sindrom sinus sakit. Jeda dengan pusing atau sinkop memerlukan evaluasi pacu jantung; tinjau obat yang menekan nodus sinus.',mo:{'Irama':'Sinus, terputus jeda panjang tanpa P dan QRS','Gelombang P':'Ada, satu P sebelum setiap QRS; hilang selama jeda'}},
+{id:'bigem',g:'Ventrikel',baru:1,n:'Bigemini ventrikel',make:r=>{const s=sinus(r,rand(r,66,82));for(let k=1;k<s.beats.length-1;k+=2){const b=s.beats[k];b.t=s.beats[k-1].t+b.rr*0.55;b.kind='v';s.P[k]=null}s.P=s.P.filter(Boolean);return s},
+ ciri:['Setiap denyut sinus diikuti satu PVC (pola normal–lebar berulang)','PVC lebar, datang lebih awal, tanpa P, T berlawanan arah','Jeda kompensasi setelah setiap PVC'],kunci:'Pola “satu normal, satu lebar” yang berulang terus = bigemini ventrikel.',klin:'Nadi perifer bisa terhitung separuh laju di monitor karena PVC kurang efektif memompa. Cari penyebab: kalium dan magnesium, iskemia, obat seperti digoksin.',mo:{'Irama':'Berpasangan: denyut sinus dan PVC bergantian','Lebar QRS':'Sempit pada denyut sinus, ±140 ms (lebar) pada PVC'}},
+{id:'tdp',g:'Ventrikel',baru:1,n:'Torsades de pointes',make:r=>{const rr=rand(r,0.95,1.1),beats=[],P=[];let t=rand(r,0.25,0.4);
+  for(let i=0;i<2;i++){beats.push({t,kind:'n',rr,qrs:0.09,pr:0.16,qtx:0.17,tA:0.28,tSig:0.06});P.push({t:t-0.045-0.16+0.05});t+=rr}
+  return{beats,P,base:'tdp',t0:beats[1].t+rand(r,0.5,0.56),tf:rand(r,3.6,4.4),tph:rand(r,1.2,1.9)}},
+ ciri:['Takikardia ventrikel polimorfik: QRS lebar yang amplitudonya membesar dan mengecil, seolah memutar di sekitar garis dasar','Didahului QT yang sangat panjang pada denyut sinus','Laju sekitar 200–250/menit, bisa berhenti sendiri atau berlanjut menjadi VF'],kunci:'QRS lebar yang “berputar” dengan QT panjang sebelumnya = torsades de pointes.',klin:'Berikan magnesium sulfat 2 g IV. Tanpa nadi atau tidak stabil: defibrilasi (tidak tersinkron). Hentikan obat pemanjang QT dan koreksi kalium.',warn:1,
+ mo:{'Laju ventrikel':'±240/menit saat takikardia','Irama':'Tidak teratur, amplitudo bergelombang','Gelombang P':'Tidak terlihat saat takikardia','Interval PR':'Tidak dapat diukur saat takikardia','Lebar QRS':'Lebar, bentuk berubah-ubah (polimorfik)','ST dan T':'QT sangat panjang pada denyut sinus sebelum serangan'}}
 ];
 function build1(id,seed){const r=mul(seed),s=RH.find(x=>x.id===id).make(r);s.base=s.base||'flat';s.wph=r()*6.3;s.seed=seed;s.id=id;return s}
 
@@ -402,7 +435,7 @@ function meas1(s){
   const prs=[...new Set(B.filter(b=>b.pr).map(b=>Math.round(b.pr*1000)))];
   const prd=R.prd||(prs.length?prs.map(x=>x+' ms').join(', '):'Tidak dapat diukur');
   const q=B.some(b=>b.kind!=='n')?(B.every(b=>b.kind!=='n')?'±140 ms, lebar':'Sempit, kecuali denyut prematur ±140 ms (lebar)'):B.length?Math.round((B[0].qrs||0.08)*1000)+' ms'+((B[0].qrs||0.08)>=0.12?', lebar':', sempit'):'Tidak ada';
-  return[['Laju ventrikel',B.length?`${vr}/menit (${B.length} QRS dalam 6 detik)`:'Tidak ada'],['Irama',reg],['Gelombang P',pd],['Interval PR',prd],['Lebar QRS',q],['ST dan T',R.std||(B.some(b=>b.kind!=='n')?'T berlawanan arah QRS pada kompleks lebar':'Tidak tampak kelainan')]];
+  return(rows=>R.mo?rows.map(([k,v])=>[k,R.mo[k]??v]):rows)([['Laju ventrikel',B.length?`${vr}/menit (${B.length} QRS dalam 6 detik)`:'Tidak ada'],['Irama',reg],['Gelombang P',pd],['Interval PR',prd],['Lebar QRS',q],['ST dan T',R.std||(B.some(b=>b.kind!=='n')?'T berlawanan arah QRS pada kompleks lebar':'Tidak tampak kelainan')]]);
 }
 
 /* ================= 12-lead ECG ================= */
@@ -424,10 +457,12 @@ function w12(x,b,d,S){
   const q=S.qrs,k=q/0.085,rr=b.rr;let v=0;const pc=-q/2-S.pr+0.05;
   v+=G(x,pc,0.022,d.p);
   if(d.pr)v+=d.pr*sg((x-pc-0.05)/0.005)*(1-sg((x+q/2)/0.005));
+  if(d.dl)v+=G(x,-q/2+0.02,0.02,d.dl);
   if(d.c)for(const[m,s,a]of d.c)v+=G(x,m,s,a);
   else v+=G(x,-0.022*k,0.007*k,-d.q)+G(x,0,0.009*k,d.r)+G(x,0.022*k,0.008*k,-d.s);
-  const tc=q/2+0.2*Math.sqrt(rr)+0.03,ts=d.ts||(0.035*Math.sqrt(rr)+0.012);
+  const tc=q/2+0.2*Math.sqrt(rr)+0.03+(S.qtx||0),ts=d.ts||(0.035*Math.sqrt(rr)+0.012);
   v+=G(x,tc,ts,d.t);
+  if(d.u)v+=G(x,tc+2*ts+0.09,0.04,d.u);
   if(d.st)v+=d.st*sg((x-q/2)/0.006)*(1-sg((x-tc-ts)/0.02));
   return v;
 }
@@ -477,7 +512,26 @@ const C12=[
 {id:'hk12',g:'Lainnya',n:'Hiperkalemia',lead:'V2–V4',make:r=>{const S=base12(r,{qrs:0.11});
   for(const l of LEADS){const d=S.L[l];d.p*=0.4;d.ts=0.028}
   setL(S,{V2:{t:1.1},V3:{t:1.2},V4:{t:1.0},V5:{t:0.75},V6:{t:0.55},'I,II,aVF':d=>({t:d.t*2.4})});S.pr=0.2;return S},
- ciri:['T tinggi, sempit, runcing, simetris, paling jelas di V2–V4','P mengecil atau hilang, PR memanjang','QRS melebar pada kadar lebih tinggi'],kunci:'T lebih tinggi dari R di sadapan dada = curigai kalium tinggi.',klin:'Periksa kalium segera; perubahan EKG menandakan kegawatan.',std:'T runcing',warn:1}
+ ciri:['T tinggi, sempit, runcing, simetris, paling jelas di V2–V4','P mengecil atau hilang, PR memanjang','QRS melebar pada kadar lebih tinggi'],kunci:'T lebih tinggi dari R di sadapan dada = curigai kalium tinggi.',klin:'Periksa kalium segera; perubahan EKG menandakan kegawatan.',std:'T runcing',warn:1},
+{id:'hypok',g:'Lainnya',baru:1,n:'Hipokalemia',lead:'V2–V3',qt:1,make:r=>{const S=base12(r,{rate:rand(r,66,88)});
+  for(const l of LEADS){const d=S.L[l];d.t*=0.3;d.u=0.06}
+  setL(S,{'V2,V3':{u:0.42},'V4':{u:0.32},'V1':{u:0.16},'V5,V6,II':{u:0.2},'II,V4,V5,V6':{st:-0.05}});S.pr=0.18;return S},
+ ciri:['Gelombang T mendatar atau rendah','Gelombang U menonjol (paling jelas di V2–V3), bisa lebih tinggi dari T','ST depresi ringan; interval QU tampak memanjang'],kunci:'T kecil lalu ada “punuk” kedua (U) di sadapan dada: curigai kalium rendah.',klin:'Hipokalemia memicu aritmia ventrikel dan torsades, apalagi bila ada obat pemanjang QT. Periksa juga magnesium.',std:'T mendatar, gelombang U menonjol, ST depresi ringan'},
+{id:'lqt',g:'Lainnya',baru:1,n:'QT memanjang',lead:'II, V5',qt:1,make:r=>{const S=base12(r,{rate:rand(r,58,70)});S.qtx=rand(r,0.11,0.14);for(const l of LEADS)S.L[l].ts=0.055;return S},
+ ciri:['QTc > 450 ms pada pria atau > 460 ms pada wanita dianggap memanjang','QTc ≥ 500 ms berisiko tinggi torsades de pointes','Akhir gelombang T jauh melewati pertengahan jarak RR'],kunci:'Akhir T melewati separuh jarak RR? Ukur QT dari awal QRS sampai akhir T, lalu koreksi dengan rumus Bazett (QT ÷ √RR).',klin:'Cari penyebab: obat (antiaritmia, makrolid, kuinolon, antipsikotik, ondansetron), hipokalemia, hipomagnesemia, hipokalsemia, atau sindrom QT panjang kongenital.',std:'QT memanjang, T lebar'},
+{id:'wpw',g:'Konduksi',baru:1,n:'Pola WPW (pre-eksitasi)',lead:'Semua (PR dan awal QRS)',make:r=>{const S=base12(r,{qrs:0.12});S.pr=0.1;
+  for(const l of LEADS){const d=S.L[l],n=d.r-d.s;d.dl=Math.max(-0.45,Math.min(0.45,0.45*n));d.t*=0.5}
+  setL(S,{V1:{r:0.7,s:0.35,dl:0.2,t:-0.1},V2:{r:1.1,s:0.5,dl:0.25}});return S},
+ ciri:['PR pendek (< 120 ms)','Gelombang delta: awal QRS melandai (slurred upstroke)','QRS melebar (≥ 110–120 ms) dengan perubahan ST–T sekunder'],kunci:'PR pendek + kaki QRS yang melandai = ada jalur tambahan (pre-eksitasi).',klin:'Bila disertai AF dengan QRS lebar dan tidak teratur, hindari obat penghambat nodus AV (adenosin, verapamil, digoksin, penyekat beta). Pasien tidak stabil: kardioversi tersinkron.',std:'ST–T sekunder'},
+{id:'wellens',g:'Infark',baru:1,n:'Pola Wellens',lead:'V2–V3',make:r=>{const S=base12(r,{rate:rand(r,64,84)});
+  setL(S,{V1:{t:-0.25},V2:{t:-0.7,st:0.04,ts:0.05},V3:{t:-0.75,st:0.03,ts:0.05},V4:{t:-0.45,ts:0.05},V5:{t:-0.12}});return S},
+ ciri:['T terbalik dalam dan simetris di V2–V3 (tipe B), atau T bifasik di V2–V3 (tipe A)','ST isoelektrik atau naik minimal (< 1 mm), tanpa Q patologis, progresi R tetap baik','Tampak saat nyeri dada sudah mereda'],kunci:'Riwayat nyeri dada + T terbalik dalam di V2–V3 tanpa Q: curigai stenosis kritis LAD proksimal.',klin:'Jangan lakukan uji latih beban. Rawat sebagai sindrom koroner akut risiko tinggi dan rencanakan angiografi koroner dini.',std:'T terbalik dalam simetris di V2–V4',warn:1},
+{id:'pe',g:'Lainnya',baru:1,n:'Emboli paru (pola S1Q3T3)',lead:'I, III, V1–V3',make:r=>{const S=base12(r,{rate:rand(r,106,124),axis:rand(r,82,98)});
+  setL(S,{I:d=>({s:d.s+0.4}),III:{q:0.28,t:-0.22},aVF:{t:-0.04},V1:{t:-0.22},V2:{t:-0.28},V3:{t:-0.18}});return S},
+ ciri:['Sinus takikardia (temuan tersering)','Pola S1Q3T3: S di lead I, Q dan T terbalik di lead III','T terbalik di V1–V4 (beban ventrikel kanan), bisa disertai RBBB atau deviasi aksis kanan'],kunci:'Sesak mendadak + takikardia + S1Q3T3 + T terbalik di sadapan dada kanan: pikirkan emboli paru.',klin:'EKG tidak sensitif maupun spesifik untuk emboli paru. Diagnosis memerlukan penilaian probabilitas klinis dan pencitraan (CT angiografi paru).',std:'T terbalik di III dan V1–V3'},
+{id:'brugada',g:'Lainnya',baru:1,n:'Pola Brugada tipe 1',lead:'V1–V2',make:r=>{const S=base12(r);
+  setL(S,{V1:{c:[[-0.02,0.009,0.2],[0.008,0.011,-0.6],[0.045,0.014,0.55],[0.11,0.06,0.42]],t:-0.42},V2:{c:[[-0.02,0.009,0.3],[0.008,0.011,-0.9],[0.045,0.014,0.65],[0.11,0.06,0.48]],t:-0.4}});return S},
+ ciri:['ST elevasi berbentuk kubah (coved) ≥ 2 mm di V1–V2 yang turun perlahan ke T terbalik','Menyerupai RBBB, tetapi tanpa S lebar di lead lateral','Lead lain umumnya normal'],kunci:'ST “kubah” di V1–V2 dengan T terbalik pada pasien sinkop atau henti jantung = pola Brugada tipe 1.',klin:'Berisiko VF dan kematian mendadak. Rujuk ke kardiologi. Demam dan obat tertentu dapat memunculkan pola ini.',std:'ST elevasi coved di V1–V2',warn:1}
 ];
 const byId1=Object.fromEntries(RH.map(x=>[x.id,x])),byId12=Object.fromEntries(C12.map(x=>[x.id,x]));
 function build12(id,seed){const r=mul(seed),S=byId12[id].make(r);S.wph=r()*6.3;S.seed=seed;S.id=id;return S}
@@ -493,7 +547,9 @@ function svg12(S){
 }
 function meas12(S){const C=byId12[S.id],a=Math.round(S.ax);
   return[['Laju',`${Math.round(S.rate)}/menit, irama sinus`],['Aksis',`±${a}° (${a<-30?'deviasi kiri':a>90?'deviasi kanan':'normal'})`],['Interval PR',Math.round(S.pr*1000)+' ms'],
-   ['Lebar QRS',Math.round(S.qrs*1000)+' ms'+(S.qrs>=0.12?', lebar':', sempit')],['ST dan T',C.std],['Lead kunci',C.lead]]}
+   ['Lebar QRS',Math.round(S.qrs*1000)+' ms'+(S.qrs>=0.12?', lebar':', sempit')],['ST dan T',C.std],['Lead kunci',C.lead],...(C.qt?[qtRow(S)]:[])]}
+function qtRow(S){const rr=60/S.rate,q=S.qrs,ts=S.L.II.ts||(0.035*Math.sqrt(rr)+0.012),qt=q+0.2*Math.sqrt(rr)+0.03+(S.qtx||0)+2*ts,qtc=qt/Math.sqrt(rr);
+  return['Interval QT',`±${Math.round(qt*1000)} ms, QTc ±${Math.round(qtc*1000)} ms (Bazett)`+(S.L.V2.u?'; gelombang U menyatu sehingga QU tampak panjang':'')]}
 
 /* ================= shared UI ================= */
 function caliper(box,out){
@@ -561,13 +617,13 @@ function Quiz(p,box,cfg){
 function Atlas(listEl,detEl,cfg){
   const by=Object.fromEntries(cfg.list.map(x=>[x.id,x]));let cur=cfg.list[0].id,seed=11;
   function list(){const gs=[...new Set(cfg.list.map(x=>x.g))];
-    listEl.innerHTML=gs.map(g=>`<h4>${esc(g)}</h4>`+cfg.list.filter(x=>x.g===g).map(x=>`<button data-a="${x.id}" aria-pressed="${x.id===cur}">${esc(x.n)}</button>`).join('')).join('')}
+    listEl.innerHTML=gs.map(g=>`<h4>${esc(g)}</h4>`+cfg.list.filter(x=>x.g===g).map(x=>`<button data-a="${x.id}" aria-pressed="${x.id===cur}">${esc(x.n)}${x.baru?' <span class="tg new">Baru</span>':''}</button>`).join('')).join('')}
   function show(){const R=by[cur],s=cfg.build(cur,seed);
     detEl.innerHTML=`<div class="row"><h2 style="margin:0">${esc(R.n)}</h2><button data-new>Contoh lain</button></div>
-    <div class="scroll" style="margin-top:12px"><div class="strip ${cfg.cls||''}">${cfg.render(s)}</div></div><p class="cal"></p>${info(R)}${dl(cfg.meas(s))}`;
+    <div class="scroll" style="margin-top:12px"><div class="strip ${cfg.cls||''}">${cfg.render(s)}</div></div><p class="cal"></p>${info(R)}${dl(cfg.meas(s))}${cfg.list===RH||['rbbb','lbbb','wpw'].includes(cur)?`<p><a href="#jantung" data-h3="${cur}">Lihat aktivitas listriknya di Jantung 3D</a></p>`:''}`;
     caliper(detEl.querySelector('.strip'),detEl.querySelector('.cal'));snap()}
   listEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.a;seed=11;list();show()});
-  detEl.addEventListener('click',e=>{if(e.target.closest('[data-new]')){seed=Math.floor(Math.random()*1e9);show()}});
+  detEl.addEventListener('click',e=>{const h3=e.target.closest('[data-h3]');if(h3){e.preventDefault();location.hash='#jantung';route();HEART.rhythm(h3.dataset.h3);return}if(e.target.closest('[data-new]')){seed=Math.floor(Math.random()*1e9);show()}});
   return{get:()=>({cur,seed}),set(d){if(d&&by[d.cur]){cur=d.cur;seed=d.seed||11}list();show()}};
 }
 
@@ -709,13 +765,57 @@ const CASES=[
   {t:'Kortikosteroid dosis tinggi sebagai pilihan pertama',s:1,fb:'Bukan lini pertama karena meningkatkan risiko kambuh. Dipakai bila OAINS tidak bisa diberikan atau ada penyebab tertentu.'},
   {t:'Trombolisis segera',s:0,fb:'Berbahaya. Trombolisis pada perikarditis dapat menyebabkan perdarahan perikardium dan tamponade.'},
   {t:'Antibiotik empiris saja',s:0,fb:'Perikarditis akut umumnya viral atau idiopatik.'}]}],
- learn:['ST elevasi difus cekung dengan depresi PR: perikarditis.','Bedakan dari STEMI: wilayah, bentuk ST, dan ada tidaknya resiprokal.','Jangan berikan trombolisis bila diagnosisnya perikarditis.']}
+ learn:['ST elevasi difus cekung dengan depresi PR: perikarditis.','Bedakan dari STEMI: wilayah, bentuk ST, dan ada tidaknya resiprokal.','Jangan berikan trombolisis bila diagnosisnya perikarditis.']},
+{id:'k-tdp',baru:1,t:'Lemas setelah diare',tag:'Elektrolit dan QT · 12 lead',ring:'Wanita 54 tahun, diare cair dan muntah sejak 3 hari. Lemas dan kram otot. Sedang minum ondansetron dan levofloksasin.',vit:VS('100/64',88,20,'97%','Compos mentis'),
+ stages:[
+ {txt:'EKG 12 lead saat datang.',ecg:['12','hypok'],q:'Apa interpretasi EKG ini?',o:[
+  {t:'Hipokalemia',s:2,fb:'Tepat. T mendatar dengan gelombang U menonjol dan ST depresi ringan; konteks diare dan muntah mendukung.'},
+  {t:'Iskemia subendokardial',s:0,fb:'ST depresi di sini ringan dan disertai gelombang U, bukan depresi luas dengan ST elevasi aVR. Konteksnya kehilangan cairan dan elektrolit.'},
+  {t:'Hiperkalemia',s:0,fb:'Gelombang T di sini rendah, bukan tinggi dan runcing.'},
+  {t:'EKG normal',s:0,fb:'T yang mendatar dan gelombang U yang menonjol tidak normal.'}]},
+ {txt:'Kalium serum 2,4 mEq/L. Pasien dipasang monitor.',q:'Apa langkah Anda?',o:[
+  {t:'Koreksi kalium IV lewat infus dengan kecepatan terkontrol, periksa dan koreksi magnesium, hentikan obat pemanjang QT, pantau EKG',s:2,fb:'Tepat. Hipokalemia berat dengan perubahan EKG perlu koreksi IV terkontrol. Magnesium yang rendah membuat kalium sulit naik, dan ondansetron serta levofloksasin memperpanjang QT.'},
+  {t:'KCl IV bolus cepat agar kalium segera naik',s:0,fb:'KCl tidak boleh diberikan bolus karena dapat menyebabkan henti jantung. Berikan lewat infus dengan kecepatan terkontrol.'},
+  {t:'KCl oral saja lalu pulangkan',s:1,fb:'Kalium oral bermanfaat, tetapi kadar 2,4 mEq/L dengan perubahan EKG membutuhkan koreksi IV dan pemantauan.'},
+  {t:'Tambah dosis ondansetron untuk muntahnya',s:0,fb:'Ondansetron memperpanjang QT dan menambah risiko torsades.'}]},
+ {txt:'Satu jam kemudian pasien berdebar, lalu tampak pucat dan kesadaran menurun. Nadi karotis teraba lemah.',ecg:['1','tdp'],vit:VS('70/40','±240, lemah',26,'90%','Somnolen'),q:'Irama apa ini dan apa tindakan Anda?',o:[
+  {t:'Torsades de pointes tidak stabil: defibrilasi (tidak tersinkron) dan magnesium sulfat 2 g IV',s:2,fb:'Tepat. VT polimorfik sulit disinkronkan, jadi pada pasien tidak stabil gunakan kejut tidak tersinkron. Magnesium mencegah kekambuhan.',vit:VS('108/70',84,18,'97%','Compos mentis')},
+  {t:'Kardioversi tersinkron',s:1,fb:'Pada QRS polimorfik mesin sulit menyinkronkan sehingga kejut bisa tertunda. Pada pasien tidak stabil gunakan kejut tidak tersinkron.',vit:VS('108/70',84,18,'97%','Compos mentis')},
+  {t:'Amiodaron IV',s:0,fb:'Amiodaron memperpanjang QT dan tidak dianjurkan untuk torsades dengan QT panjang. Pasien ini juga tidak stabil.'},
+  {t:'Adenosin IV cepat',s:0,fb:'Adenosin untuk SVT kompleks sempit yang teratur, bukan VT polimorfik.'}]}],
+ learn:['Hipokalemia tampak sebagai T mendatar, gelombang U, dan ST depresi ringan.','Koreksi kalium IV dengan infus terkontrol, jangan bolus, dan periksa magnesium.','Torsades: magnesium sulfat IV; tidak stabil atau tanpa nadi: defibrilasi. Hentikan obat pemanjang QT.']},
+{id:'k-pe',baru:1,t:'Sesak setelah operasi',tag:'Emboli paru · 12 lead',ring:'Wanita 46 tahun, hari ketiga pascaoperasi fraktur femur. Tiba-tiba sesak dan nyeri dada saat menarik napas. Betis kanan bengkak.',vit:VS('112/72',118,28,'89%','Compos mentis'),
+ stages:[
+ {txt:'EKG 12 lead saat sesak.',ecg:['12','pe'],q:'Apa interpretasi EKG ini dalam konteks pasien?',o:[
+  {t:'Sinus takikardia dengan S1Q3T3 dan T terbalik di V1–V3: sesuai beban ventrikel kanan, curigai emboli paru',s:2,fb:'Tepat. Pola ini mendukung tetapi tidak memastikan; kecurigaan klinis pada pasien ini sudah tinggi.'},
+  {t:'STEMI inferior karena ada Q di III',s:0,fb:'Tidak ada ST elevasi di II, III, aVF. Q dan T terbalik yang hanya di III adalah bagian dari pola S1Q3T3.'},
+  {t:'Perikarditis akut',s:0,fb:'Tidak ada ST elevasi difus atau depresi PR.'},
+  {t:'EKG normal, sesak karena nyeri pascaoperasi',s:0,fb:'Takikardia, S1Q3T3, dan T terbalik di sadapan dada kanan tidak boleh diabaikan pada pasien hipoksia.'}]},
+ {txt:'Tekanan darah tetap stabil. Oksigen sudah diberikan.',q:'Apa langkah berikutnya?',o:[
+  {t:'Mulai antikoagulan bila tidak ada kontraindikasi, lalu konfirmasi dengan CT angiografi paru',s:2,fb:'Tepat. Pada probabilitas klinis tinggi, antikoagulan dimulai sambil menunggu konfirmasi pencitraan. Pertimbangkan risiko perdarahan pascaoperasi.'},
+  {t:'Trombolisis segera',s:0,fb:'Trombolisis sistemik dicadangkan untuk emboli paru risiko tinggi dengan syok atau hipotensi. Pasien ini stabil dan baru menjalani operasi.'},
+  {t:'Aspirin, nitrat, dan aktifkan PCI primer',s:0,fb:'Ini bukan STEMI. Terapi sindrom koroner tidak menangani emboli paru.'},
+  {t:'Observasi dan ulangi EKG besok',s:0,fb:'Emboli paru dapat memburuk dengan cepat. Jangan menunda penilaian dan terapi.'}]}],
+ learn:['Temuan EKG tersering pada emboli paru adalah sinus takikardia.','S1Q3T3 dan T terbalik di V1–V4 mendukung beban ventrikel kanan, tetapi EKG tidak dapat memastikan atau menyingkirkan emboli paru.','Pasien stabil: antikoagulan dan pencitraan. Trombolisis untuk risiko tinggi dengan syok.']},
+{id:'k-wel',baru:1,t:'Nyeri dada yang sudah reda',tag:'Pola Wellens · 12 lead',ring:'Pria 52 tahun, perokok, nyeri dada kiri saat naik tangga tadi malam selama 20 menit. Sekarang sudah tidak nyeri.',vit:VS('132/84',78,16,'98%','Compos mentis'),
+ stages:[
+ {txt:'EKG 12 lead saat bebas nyeri.',ecg:['12','wellens'],q:'Apa interpretasi EKG ini?',o:[
+  {t:'Pola Wellens: curigai stenosis kritis LAD proksimal',s:2,fb:'Tepat. T terbalik dalam dan simetris di V2–V3 tanpa Q dan tanpa ST elevasi bermakna, setelah episode nyeri dada.'},
+  {t:'STEMI anterior',s:0,fb:'ST tidak terangkat bermakna dan T-nya terbalik, bukan tinggi menyatu dengan ST.'},
+  {t:'Perubahan T nonspesifik, pasien bisa dipulangkan',s:0,fb:'Pola ini pada konteks nyeri dada menandakan risiko tinggi infark anterior luas dalam hari-hari ke depan.'},
+  {t:'Hipertrofi ventrikel kiri dengan strain',s:0,fb:'Tegangan QRS tidak tinggi, dan T terbalik terutama di V2–V3, bukan di lead lateral.'}]},
+ {txt:'Troponin pertama sedikit meningkat. Pasien tetap tidak nyeri.',q:'Apa rencana Anda?',o:[
+  {t:'Rawat sebagai SKA tanpa ST elevasi risiko tinggi, beri antiplatelet dan antikoagulan sesuai protokol, rencanakan angiografi koroner dini',s:2,fb:'Tepat. Lesi LAD proksimal yang kritis perlu revaskularisasi.'},
+  {t:'Uji latih jantung (treadmill) untuk memastikan',s:0,fb:'Uji latih beban berbahaya pada pola Wellens karena dapat memicu oklusi dan infark luas.'},
+  {t:'Pulangkan dengan nitrat',s:0,fb:'Pasien berisiko tinggi mengalami infark anterior luas.'},
+  {t:'Trombolisis segera',s:0,fb:'Tidak ada ST elevasi. Trombolisis tidak diindikasikan pada SKA tanpa ST elevasi.'}]}],
+ learn:['Pola Wellens: T terbalik dalam atau bifasik di V2–V3 setelah nyeri dada mereda.','Menandakan stenosis kritis LAD proksimal, meski troponin bisa normal atau hanya sedikit naik.','Hindari uji latih beban; rencanakan angiografi dini.']}
 ];
 const byK=Object.fromEntries(CASES.map(c=>[c.id,c]));
 const KKEY='ekg-kasus-v1';let kst={};try{kst=JSON.parse(localStorage.getItem(KKEY))||{}}catch(e){}
 let K=null;
 const ecgHTML=e=>e[0]==='12'?svg12(build12(e[1],e[2])):svgStrip(build1(e[1],e[2]));
-function kList(){$('#klist').innerHTML=CASES.map(c=>{const b=kst[c.id];return `<button data-k="${c.id}" aria-pressed="${K&&K.id===c.id}"><b>${esc(c.t)}</b><br><span class="note">${esc(c.tag)}${b?` · skor terbaik ${b.best}%`:''}</span></button>`}).join('')}
+function kList(){$('#klist').innerHTML=CASES.map(c=>{const b=kst[c.id];return `<button data-k="${c.id}" aria-pressed="${K&&K.id===c.id}"><b>${esc(c.t)}</b>${c.baru?' <span class="tg new">Baru</span>':''}<br><span class="note">${esc(c.tag)}${b?` · skor terbaik ${b.best}%`:''}</span></button>`}).join('')}
 function kStart(id){const C=byK[id];K={id,si:0,vit:{...C.vit},prev:{},path:[],ans:null,ecg:null,done:false};kEnter();kList()}
 function kEnter(){const C=byK[K.id],st=C.stages[K.si];K.prev={...K.vit};if(st.vit)Object.assign(K.vit,st.vit);if(st.ecg)K.ecg=[...st.ecg,Math.floor(Math.random()*1e9)];kRender()}
 function kRender(){
@@ -758,12 +858,18 @@ const PAIRS=[
 {a:['1','af'],b:['1','flutter'],f:[['Irama ventrikel','Tidak teratur sama sekali','Biasanya teratur'],['Aktivitas atrium','Gelombang f halus, kacau','Gelombang F gigi gergaji ±300/menit'],['Laju ventrikel khas','Bervariasi','±150 (2:1) atau ±75 (4:1)']]},
 {a:['1','mob1'],b:['1','mob2'],f:[['Interval PR','Memanjang bertahap sebelum denyut hilang','Konstan'],['PR setelah jeda','Paling pendek','Sama'],['QRS','Biasanya sempit','Sering lebar'],['Risiko','Umumnya jinak','Bisa menjadi blok total; siapkan pacu']]},
 {a:['1','vt'],b:['1','svt'],f:[['Lebar QRS','≥ 120 ms','< 120 ms'],['Gelombang T','Berlawanan arah QRS','Searah, kecil'],['Tindakan bila tidak stabil','Kardioversi tersinkron (tanpa nadi: defibrilasi)','Kardioversi tersinkron']]},
-{a:['1','avb3'],b:['1','mob2'],f:[['Hubungan P–QRS','Tidak ada (disosiasi)','Ada; PR konstan pada denyut yang dihantar'],['Irama ventrikel','Teratur dan lambat (irama lolos)','Teratur dengan denyut yang hilang'],['Interval PR','Berubah-ubah','Tetap']]}
+{a:['1','avb3'],b:['1','mob2'],f:[['Hubungan P–QRS','Tidak ada (disosiasi)','Ada; PR konstan pada denyut yang dihantar'],['Irama ventrikel','Teratur dan lambat (irama lolos)','Teratur dengan denyut yang hilang'],['Interval PR','Berubah-ubah','Tetap']]},
+{baru:1,a:['1','tdp'],b:['1','vt'],f:[['Morfologi QRS','Berubah-ubah, amplitudo membesar-mengecil seperti berputar','Seragam (monomorfik)'],['Sebelum serangan','QT memanjang pada denyut sinus','Tidak khas'],['Terapi khusus','Magnesium sulfat IV; hentikan obat pemanjang QT','Antiaritmia sesuai protokol bila stabil'],['Bila tidak stabil','Defibrilasi (tidak tersinkron)','Kardioversi tersinkron']]},
+{baru:1,a:['1','pac'],b:['1','pvc'],f:[['QRS denyut prematur','Sempit, mirip denyut sinus','Lebar (≥ 120 ms), bentuk aneh'],['Gelombang P','Ada P prematur dengan bentuk berbeda','Tidak ada P sebelum kompleks'],['Gelombang T','Normal','Berlawanan arah dengan QRS'],['Jeda setelahnya','Tidak kompensasi penuh','Kompensasi penuh']]},
+{baru:1,a:['1','junc'],b:['1','sbrad'],f:[['Gelombang P','Terbalik di II dekat QRS, atau tidak terlihat','Tegak di II'],['Interval PR','< 120 ms bila P terlihat','120–200 ms'],['Asal impuls','Sekitar nodus AV','Nodus sinus']]},
+{baru:1,a:['12','wellens'],b:['12','ant'],f:[['Gejala saat EKG','Nyeri sudah mereda','Nyeri sedang berlangsung'],['Segmen ST','Isoelektrik atau naik < 1 mm','Elevasi bermakna di V1–V4'],['Gelombang T V2–V3','Terbalik dalam simetris atau bifasik','Tinggi, menyatu dengan ST'],['Langkah','Angiografi dini; jangan uji beban','Reperfusi segera']]},
+{baru:1,a:['12','hypok'],b:['12','hk12'],f:[['Gelombang T','Mendatar atau rendah','Tinggi dan runcing'],['Gelombang U','Menonjol','Tidak tampak'],['Segmen ST','Depresi ringan','Isoelektrik'],['P dan QRS','Normal','P mengecil, QRS melebar']]},
+{baru:1,a:['12','brugada'],b:['12','rbbb'],f:[['V1–V2','ST elevasi kubah yang turun ke T terbalik','rSR′ dengan ST isoelektrik'],['Lead lateral (I, V6)','Tanpa S lebar','S lebar dan landai'],['Makna','Risiko VF dan kematian mendadak','Sering jinak bila tanpa gejala']]}
 ];
 const nm=e=>(e[0]==='12'?byId12:byId1)[e[1]].n;
 const BKEY='ekg-banding-v1';let bst={n:0,c:0};try{const x=JSON.parse(localStorage.getItem(BKEY));if(x&&x.n!=null)bst=x}catch(e){}
 let B=null;
-$('#psel').innerHTML='<option value="-1">Semua pasangan, acak</option>'+PAIRS.map((p,i)=>`<option value="${i}">${esc(nm(p.a))} vs ${esc(nm(p.b))}</option>`).join('');
+$('#psel').innerHTML='<option value="-1">Semua pasangan, acak</option>'+PAIRS.map((p,i)=>`<option value="${i}">${esc(nm(p.a))} vs ${esc(nm(p.b))}${p.baru?' (baru)':''}</option>`).join('');
 function bNew(){const sel=+$('#psel').value,pi=sel>=0?sel:Math.floor(Math.random()*PAIRS.length),P=PAIRS[pi],swap=Math.random()<0.5;
   const L=swap?[P.b,P.a]:[P.a,P.b],tgt=Math.random()<0.5?0:1;
   B={pi,L:L.map(e=>[...e,Math.floor(Math.random()*1e9)]),tgt,ans:null};bRender()}
@@ -797,7 +903,7 @@ async function copyText(btn,txt){try{await navigator.clipboard.writeText(txt);bt
 /* ================= standardized pre/post test ================= */
 const T_STRIP=['sinus','af','flutter','svt','vt','avb1','mob1','avb3','pvc','hyperk'],T_12=['n12','lad','rbbb','lbbb','lvh','inf','ant','lat','peri','isch'];
 function form(base){return[...T_STRIP.map((id,i)=>['1',id,base+i]),...T_12.map((id,i)=>['12',id,base+50+i])].map(([k,id,seed])=>{
-  const L=k==='12'?C12:RH,r=mul(seed*3+7),others=L.filter(x=>x.id!==id).map(x=>[r(),x.id]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);
+  const L=k==='12'?C12:RH,r=mul(seed*3+7),others=L.filter(x=>!x.baru&&x.id!==id).map(x=>[r(),x.id]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);
   const opts=[id,...others].map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);return{k,id,seed,opts}})}
 const FORMS={pre:form(1000),post:form(5000)},FN={pre:'Pre-test',post:'Post-test'};
 const TKEY='ekg-tes-v1';let tres=lsGet(TKEY,{}),T=null;
@@ -866,12 +972,12 @@ $('#dbox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
    copyText(b,[head.join(','),...DROWS.map(d=>[d.kode||'',d.nama,...tCSVrow('',d).slice(1),...FORMS.pre.flatMap(x=>['pre','post'].map(p=>{const it=d[p]?.items?.find(y=>y.id===x.id);return it?(it.ok?1:0):''}))].map(csvCell).join(','))].join('\n'))}});
 
 /* ================= expert validation ================= */
-const RITEMS=[...RH.map(x=>({id:'r:'+x.id,g:'Irama (strip)',n:x.n})),...C12.map(x=>({id:'t:'+x.id,g:'EKG 12 lead',n:x.n})),...CASES.map(x=>({id:'k:'+x.id,g:'Kasus klinis',n:x.t})),...PAIRS.map((p,i)=>({id:'p:'+i,g:'Diagnosis banding',n:nm(p.a)+' vs '+nm(p.b)}))];
+const RITEMS=[...RH.map(x=>({id:'r:'+x.id,g:'Irama (strip)',n:x.n,b:x.baru})),...C12.map(x=>({id:'t:'+x.id,g:'EKG 12 lead',n:x.n,b:x.baru})),...CASES.map(x=>({id:'k:'+x.id,g:'Kasus klinis',n:x.t,b:x.baru})),...PAIRS.map((p,i)=>({id:'p:'+i,g:'Diagnosis banding',n:nm(p.a)+' vs '+nm(p.b),b:p.baru}))];
 const byR=Object.fromEntries(RITEMS.map(x=>[x.id,x]));
 const SCALE=[[4,'Akurat dan relevan'],[3,'Perlu revisi minor'],[2,'Perlu revisi mayor'],[1,'Tidak akurat atau tidak relevan']];
 const VKEY='ekg-ulasan-v1';let rv=lsGet(VKEY,{kual:'',items:{}}),rvReady=false,rcur=RITEMS[0].id,rvTimer=0;
 function rList(){const gs=[...new Set(RITEMS.map(x=>x.g))];
-  $('#rlist').innerHTML=`<p class="note">${Object.keys(rv.items).length} dari ${RITEMS.length} butir sudah dinilai.</p>`+gs.map(g=>`<h4>${esc(g)}</h4>`+RITEMS.filter(x=>x.g===g).map(x=>`<button data-r="${x.id}" aria-pressed="${x.id===rcur}">${rv.items[x.id]?'<span class="tg s2">'+rv.items[x.id].r+'</span> ':''}${esc(x.n)}</button>`).join('')).join('')}
+  $('#rlist').innerHTML=`<p class="note">${Object.keys(rv.items).length} dari ${RITEMS.length} butir sudah dinilai.</p>`+gs.map(g=>`<h4>${esc(g)}</h4>`+RITEMS.filter(x=>x.g===g).map(x=>`<button data-r="${x.id}" aria-pressed="${x.id===rcur}">${rv.items[x.id]?'<span class="tg s2">'+rv.items[x.id].r+'</span> ':''}${esc(x.n)}${x.b?' <span class="tg new">Baru</span>':''}</button>`).join('')).join('')}
 function rPreview(id){const[k,v]=id.split(':');
   if(k==='r'){const s=build1(v,11);return `<div class="scroll"><div class="strip">${svgStrip(s)}</div></div>${info(byId1[v])}`}
   if(k==='t'){const s=build12(v,11);return `<div class="scroll"><div class="strip wide">${svg12(s)}</div></div>${info(byId12[v])}`}
@@ -981,14 +1087,292 @@ function Tutor(host,c,onDone){
   host.querySelector('[data-tend]')?.addEventListener('click',()=>{if(!ai){si=script.length-1;offline()}else step('Tolong jelaskan sekarang dan tutup dengan Ringkasan.')});
   mode();step(null);host.scrollIntoView({block:'nearest',behavior:'smooth'});
   return{abort(){done=true}}}
+/* ================= Jantung 3D: teritori koroner dan listrik jantung ================= */
+function Heart3D(){
+  const V3=(x,y,z)=>[x,y,z],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mulv=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(a[0],a[1],a[2]),nrm=a=>mulv(a,1/(len(a)||1)),dist=(a,b)=>len(sub(a,b));
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const D2R=Math.PI/180;
+  /* heart frame: u = base to apex (left, inferior, anterior), e2 = anterior, e1 = left lateral */
+  const u=nrm(V3(0.55,-0.62,0.5)),e2=nrm(sub(V3(0,0,1),mulv(u,dot(V3(0,0,1),u))));let e1=sub(V3(1,0,0),mulv(u,dot(V3(1,0,0),u)));e1=nrm(sub(e1,mulv(e2,dot(e1,e2))));
+  const B=V3(-0.25,0.55,0),LH=2.35,RLV=1.02;
+  const rLV=s=>RLV*Math.sqrt(Math.max(0,1-Math.pow(Math.min(s,1),2.2)));
+  const radial=th=>add(mulv(e2,Math.cos(th*D2R)),mulv(e1,Math.sin(th*D2R)));
+  const PT=(s,th,k=1)=>add(add(B,mulv(u,s*LH)),mulv(radial(th),rLV(s)*k));
+  const RVA=-165,RVB=-12,RVS=0.8;
+  const rvW=th=>{const w=(th-RVA)/(RVB-RVA);return w<0||w>1?0:Math.sin(Math.PI*w)};
+  const PRV=(s,th,k=1)=>add(add(B,mulv(u,s*LH)),mulv(radial(th),rLV(s)*(1+0.62*rvW(th)*Math.sqrt(Math.max(0,1-(s/RVS)**2)))*k));
+  const CEN=add(B,mulv(u,0.42*LH));
+  const RAc=add(add(add(B,mulv(u,-0.5)),mulv(e1,-0.95)),mulv(e2,0.05)),RAr=0.6;
+  const LAc=add(add(add(B,mulv(u,-0.45)),mulv(e1,0.3)),mulv(e2,-0.78)),LAr=0.52;
+  const verts=[],faces=[];
+  function mesh(g,nu,nv,fn,closedU,meta){const base=verts.length;
+    for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const a=i/nu,b=j/nv,m=meta?meta(a,b):{};verts.push({p:fn(a,b),g,...m})}
+    const W=nu+1;for(let j=0;j<nv;j++)for(let i=0;i<nu;i++)faces.push({v:[base+j*W+i,base+j*W+i+1,base+(j+1)*W+i+1,base+(j+1)*W+i],g})}
+  /* LV: s 0..1, th -180..180 */
+  mesh('LV',28,16,(a,b)=>PT(0.02+0.98*b,-180+360*a),true,(a,b)=>({s:0.02+0.98*b,th:-180+360*a}));
+  mesh('RV',18,12,(a,b)=>PRV(0.02+(RVS-0.02)*b,RVA+(RVB-RVA)*a,1.002),false,(a,b)=>({s:0.02+(RVS-0.02)*b,th:RVA+(RVB-RVA)*a}));
+  const sph=(c,r,g,cut)=>mesh(g,16,10,(a,b)=>{const lo=a*2*Math.PI,la=-Math.PI/2+Math.PI*b;return add(c,[r*Math.cos(la)*Math.cos(lo),r*Math.sin(la),r*Math.cos(la)*Math.sin(lo)])});
+  sph(RAc,RAr,'RA');sph(LAc,LAr,'LA');
+  const tube=(p0,d,r,L,g)=>{const dd=nrm(d),a1=nrm(cross(dd,Math.abs(dd[1])<0.9?[0,1,0]:[1,0,0])),a2=cross(dd,a1);
+    mesh(g,14,4,(a,b)=>add(add(p0,mulv(dd,L*b)),add(mulv(a1,r*Math.cos(2*Math.PI*a)),mulv(a2,r*Math.sin(2*Math.PI*a)))))};
+  tube(add(add(B,mulv(u,-0.15)),mulv(e1,-0.25)),V3(-0.1,1,-0.15),0.3,1.5,'AO');
+  tube(add(add(add(B,mulv(u,-0.05)),mulv(e2,0.55)),mulv(e1,-0.35)),V3(0.35,1,-0.35),0.27,1.25,'PA');
+  /* territories (AHA 17 segmen, dominan kanan) */
+  function terr(v){if(v.g==='RV')return'RCA';if(v.g!=='LV')return null;const s=v.s;let th=v.th;
+    if(s>0.9)return'LAD';
+    const sec=th>=-30&&th<30?'ant':th>=30&&th<90?'al':th>=90&&th<150?'il':(th>=150||th<-150)?'inf':th>=-150&&th<-90?'is':'as';
+    if(s>0.66){if(sec==='ant'||sec==='as')return'LAD';if(sec==='is')return'LAD';if(sec==='inf')return'RCA';return'LCx'}
+    return{ant:'LAD',as:'LAD',al:'LCx',il:'LCx',inf:'RCA',is:'RCA'}[sec]}
+  const gc={LV:CEN,RV:CEN,RA:RAc,LA:LAc};
+  for(const f of faces){const P=f.v.map(i=>verts[i].p);const c=mulv(P.reduce(add,[0,0,0]),1/4);let n=nrm(cross(sub(P[1],P[0]),sub(P[3],P[0])));
+    if(len(n)<1e-6)n=nrm(cross(sub(P[2],P[1]),sub(P[0],P[1])));const ref=gc[f.g];
+    if(f.g==='AO'||f.g==='PA'){}else if(dot(n,sub(c,ref))<0)n=mulv(n,-1);
+    if(f.g==='LV'){const a=verts[f.v[0]],b=verts[f.v[2]];f.s=(a.s+b.s)/2;f.th=(a.th+b.th)/2;if(Math.abs(a.th-b.th)>180)f.th=180}
+    if(f.g==='RV'){f.s=(verts[f.v[0]].s+verts[f.v[2]].s)/2;f.th=0}
+    f.c=c;f.n=n;f.t=terr(f)}
+  /* arteries */
+  const path=(fn,n=40)=>Array.from({length:n+1},(_,i)=>fn(i/n));
+  const ART={
+    LAD:[path(t=>t<0.12?add(add(B,mulv(u,-0.12)),mulv(sub(PT(0.04,-9,1.06),add(B,mulv(u,-0.12))),t/0.12)):PT(0.04+0.98*((t-0.12)/0.88),-9+9*((t-0.12)/0.88),1.05)),
+         path(t=>PT(0.28+0.45*t,-6+50*t,1.05),14)],
+    LCx:[path(t=>PT(0.04,-15+175*t,1.07)),path(t=>PT(0.06+0.5*t,95+10*t,1.05),14)],
+    RCA:[path(t=>PRV(0.04,-14-150*t,1.07)),path(t=>PT(0.06+0.78*t,-168,1.05),20),path(t=>PRV(0.08+0.4*t,-80,1.06),12)]};
+  const ACOL={LAD:'#e8603c',LCx:'#2f8fd8',RCA:'#22a565'};
+  const ANAME={LAD:'LAD (desendens anterior kiri)',LCx:'LCx (sirkumfleks)',RCA:'RCA (koroner kanan)'};
+  /* conduction system */
+  const SA=add(RAc,mulv(nrm(add(V3(0,1,0),mulv(e1,-0.35))),RAr*0.95));
+  const AVN=PT(0.02,-100,0.55),HIS=PT(0.12,-90,0.62),EARLY=PT(0.45,-90,0.85),APX=PT(0.92,0,0.6);
+  const AP=PT(0.02,95,1.0),PVCO=PT(0.68,100,1.0),ESC=PT(0.35,-90,0.85),LAE=add(LAc,mulv(nrm(sub(V3(0,0.4,-1),[0,0,0])),LAr*0.9));
+  const CS={
+    inter:[path(t=>{const m=add(mulv(SA,1-t),mulv(AVN,t));return add(m,mulv(nrm(sub(m,RAc)),0.12*Math.sin(Math.PI*t)))},10),path(t=>add(mulv(SA,1-t),mulv(AVN,t)),10)],
+    bach:[path(t=>add(mulv(SA,1-t),mulv(add(LAc,mulv(nrm(sub(SA,LAc)),LAr*0.85)),t)),10)],
+    his:[path(t=>add(mulv(AVN,1-t),mulv(HIS,t)),4)],
+    rbb:[path(t=>PT(0.12+0.66*t,-92,0.78),10)],
+    lbb:[path(t=>PT(0.14+0.5*t,-82+70*t,0.7),10),path(t=>PT(0.14+0.5*t,-100-60*t,0.7),10)],
+    purk:Array.from({length:8},(_,k)=>path(t=>PT(0.66+0.3*t,-180+45*k+10*t,0.78+0.15*t),5)),
+    ap:[path(t=>add(mulv(AP,1-t),mulv(add(LAc,mulv(nrm(sub(AP,LAc)),LAr*0.9)),t)),6)]};
+  /* activation templates (detik sejak awal kejadian) */
+  const VI=verts.map((v,i)=>i),isA=verts.map(v=>v.g==='RA'||v.g==='LA'),isV=verts.map(v=>v.g==='LV'||v.g==='RV');
+  const tmpl={};
+  function mk(name,fn){const a=new Float32Array(verts.length).fill(1e9);for(let i=0;i<verts.length;i++){const r=fn(verts[i],i);if(r!=null)a[i]=r}tmpl[name]=a}
+  const maxd=(pt,m)=>{let d=0;for(let i=0;i<verts.length;i++)if(m[i])d=Math.max(d,dist(verts[i].p,pt));return d};
+  const dSA=maxd(SA,isA),dAV=maxd(AVN,isA),dLE=maxd(LAE,isA);
+  mk('sa',(v,i)=>isA[i]?0.09*dist(v.p,SA)/dSA:null);
+  mk('retro',(v,i)=>isA[i]?0.08*dist(v.p,AVN)/dAV:null);
+  mk('ect',(v,i)=>isA[i]?0.1*dist(v.p,LAE)/dLE:null);
+  const dE=maxd(EARLY,isV),fN=v=>{const s=v.s??0.5;return 0.45*dist(v.p,EARLY)/dE+0.55*(1-s)};
+  let mxN=0;for(let i=0;i<verts.length;i++)if(isV[i])mxN=Math.max(mxN,fN(verts[i]));
+  mk('n',(v,i)=>isV[i]?0.08*fN(v)/mxN:null);
+  const dP=maxd(PVCO,isV),dEs=maxd(ESC,isV),dA=maxd(AP,isV);
+  mk('v',(v,i)=>isV[i]?0.16*dist(v.p,PVCO)/dP:null);
+  mk('e',(v,i)=>isV[i]?0.13*dist(v.p,ESC)/dEs:null);
+  const RVS_=PT(0.5,-90,1.1),LVS_=PT(0.5,-90,0.8);const dR=maxd(RVS_,isV),dL=maxd(LVS_,isV);
+  mk('rbbb',(v,i)=>!isV[i]?null:v.g==='RV'?0.055+0.075*dist(v.p,RVS_)/dR:0.075*fN(v)/mxN);
+  mk('lbbb',(v,i)=>!isV[i]?null:v.g==='RV'?0.06*fN(v)/mxN:0.035+0.115*dist(v.p,LVS_)/dL);
+  mk('wpw',(v,i)=>!isV[i]?null:Math.min(0.035+0.08*fN(v)/mxN,0.12*dist(v.p,AP)/dA));
+  const VDUR={n:0.085,v:0.16,e:0.13,rbbb:0.13,lbbb:0.15,wpw:0.12};
+  /* scenario from rhythm */
+  const EL={sinus:'Impuls lahir di nodus SA, menyebar ke kedua atrium (P), tertahan sejenak di nodus AV (PR), lalu turun cepat lewat berkas His dan serabut Purkinje sehingga ventrikel teraktivasi serempak (QRS sempit).',
+    sbrad:'Jalurnya sama dengan irama sinus, hanya nodus SA melepaskan impuls lebih jarang (< 60/menit).',
+    stach:'Jalurnya sama dengan irama sinus, tetapi nodus SA melepaskan impuls lebih sering (> 100/menit), biasanya karena tonus simpatis.',
+    af:'Atrium dipenuhi banyak gelombang mikro yang kacau sehingga tidak ada gelombang P. Nodus AV hanya meloloskan sebagian impuls secara acak, sehingga QRS tidak teratur.',
+    flutter:'Satu sirkuit reentri besar berputar di atrium kanan sekitar 300 kali per menit (gelombang F). Nodus AV biasanya meloloskan setiap impuls kedua (2:1) atau keempat (4:1).',
+    svt:'Impuls berputar dalam sirkuit reentri di sekitar nodus AV. Setiap putaran mengaktivasi ventrikel lewat jalur normal (QRS sempit) dan atrium secara retrograd, sehingga P tersembunyi.',
+    vt:'Impuls berasal dari fokus atau sirkuit di ventrikel dan menyebar lambat dari sel otot ke sel otot tanpa melewati Purkinje, sehingga QRS lebar. Atrium berjalan sendiri.',
+    vf:'Aktivitas listrik ventrikel kacau tanpa depolarisasi terkoordinasi, sehingga tidak ada pompa efektif.',
+    avb1:'Konduksi di nodus AV melambat: setiap impuls tetap diteruskan, tetapi tertahan lebih lama (PR > 200 ms).',
+    mob1:'Nodus AV makin lelah pada tiap denyut (PR memanjang) sampai satu impuls tidak diteruskan, lalu pulih dan siklus berulang.',
+    mob2:'Konduksi di bawah nodus AV (His–Purkinje) tiba-tiba gagal tanpa didahului perlambatan. PR tetap pada denyut yang diteruskan.',
+    avb3:'Tidak ada impuls atrium yang sampai ke ventrikel. Ventrikel digerakkan irama lolos dari bawah blok yang lambat, tanpa hubungan dengan P.',
+    pvc:'Satu fokus di ventrikel melepaskan impuls lebih awal. Ventrikel teraktivasi dari fokus itu secara lambat (QRS lebar), lalu irama sinus berlanjut.',
+    stemi:'Konduksinya normal. Kelainannya ada pada repolarisasi: otot yang iskemik akut menghasilkan arus cedera sehingga segmen ST terangkat. Lihat mode teritori koroner.',
+    hyperk:'Kalium tinggi mempercepat repolarisasi (T runcing) dan, bila makin tinggi, memperlambat konduksi di atrium dan ventrikel.',
+    asys:'Tidak ada aktivitas listrik sama sekali, baik di atrium maupun ventrikel.',
+    pac:'Satu fokus di atrium (di luar nodus SA) melepaskan impuls lebih awal dengan P yang bentuknya berbeda. Impuls tetap turun lewat jalur normal sehingga QRS sempit.',
+    junc:'Nodus SA gagal, lalu sel di sekitar nodus AV mengambil alih. Ventrikel teraktivasi normal, sedangkan atrium teraktivasi retrograd dari bawah (P terbalik).',
+    pause:'Nodus SA berhenti melepaskan impuls sesaat, sehingga atrium dan ventrikel diam sampai nodus SA atau pacu cadangan aktif kembali.',
+    bigem:'Setiap denyut sinus diikuti satu impuls prematur dari fokus ventrikel yang menyebar lambat (QRS lebar).',
+    tdp:'Setelah repolarisasi yang memanjang (QT panjang), gelombang reentri berputar di ventrikel dengan sumbu yang terus bergeser, sehingga QRS tampak memutar.',
+    rbbb:'Cabang berkas kanan terblok. Ventrikel kiri teraktivasi normal, lalu impuls menyeberang lambat lewat otot ke ventrikel kanan (R′ di V1).',
+    lbbb:'Cabang berkas kiri terblok. Ventrikel kanan teraktivasi lebih dulu, lalu impuls menyeberang lambat lewat septum ke ventrikel kiri (QRS lebar, V1 negatif).',
+    wpw:'Selain lewat nodus AV, impuls turun lewat jalur tambahan yang tidak mengalami perlambatan, sehingga sebagian ventrikel teraktivasi lebih awal (PR pendek, gelombang delta).'};
+  const COND12={rbbb:'V1',lbbb:'V1',wpw:'II'};
+  function scenario(id){
+    const ev={A:[],V:[],blk:[],base:'flat',lead:'II'};let s;
+    if(COND12[id]){const S=build12(id,11);ev.lead=COND12[id];ev.S=S;
+      for(const b of S.beats){const on=b.t-S.qrs/2;if(on>DUR+0.5)break;ev.A.push({t:on-S.pr,k:'sa'});ev.V.push({t:on,k:id});ev.av=ev.av||[];ev.av.push([on-S.pr+0.09,on])}
+      ev.svg=strip12(S,ev.lead);return ev}
+    s=build1(id,11);ev.base=s.base;ev.svg=svgStrip(s);ev.s=s;
+    for(const b of s.beats){const q=b.qrs||0.08,on=b.kind==='n'?b.t-q/2:b.t-0.05;ev.V.push({t:on,k:b.kind==='n'?'n':b.kind})}
+    ev.av=[];
+    for(const p of s.P){const on=p.t-0.06;if(p.a<0){ev.A.push({t:on,k:'retro'});continue}
+      ev.A.push({t:on,k:p.ect?'ect':'sa'});
+      const nb=ev.V.find(v=>v.k==='n'&&v.t>on+0.07&&v.t<on+0.5);
+      if(nb)ev.av.push([on+0.09,nb.t]);else ev.blk.push(on+0.09)}
+    if(id==='svt')for(const v of ev.V)ev.A.push({t:v.t+0.04,k:'retro'});
+    if(id==='af')for(const v of ev.V)ev.av.push([v.t-0.05,v.t]);
+    if(id==='flutter')for(const v of ev.V)ev.av.push([v.t-0.1,v.t]);
+    return ev}
+  function strip12(S,l){const id='g'+(uid++),r=mul(S.seed*7+3),W=DUR*25,h=40,y0=h*0.55,pts=[];
+    for(let t=0;t<=DUR;t+=0.004){pts.push((t*25).toFixed(2)+','+Math.max(1,Math.min(h-1,y0-sig12(S,l,t,r)*10)).toFixed(2))}
+    return `<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="Strip EKG lead ${l}">${grid(id,W,h)}${poly(pts)}</svg>`}
+  /* noise for chaotic states */
+  const hsh=(i,k)=>{const x=Math.sin(i*12.9898+k*78.233)*43758.5453;return x-Math.floor(x)};
+  function stateAt(T,ev){const st=new Float32Array(verts.length);const wave=new Uint8Array(verts.length);
+    const apply=(list,tm,durMap,dep)=>{for(const e of list){const dt=T-e.t;if(dt<0||dt>dep+0.2)continue;const a=tmpl[e.k];
+      for(let i=0;i<verts.length;i++){const x=dt-a[i];if(x<0||a[i]>1e8)continue;if(x<0.022)wave[i]=1;const val=x<dep?1-0.35*x/dep:Math.max(0,0.65*(1-(x-dep)/0.15));if(val>st[i])st[i]=val}}};
+    apply(ev.A,tmpl,null,0.12);apply(ev.V,tmpl,null,0.3);
+    if(ev.base==='fib'){for(let i=0;i<verts.length;i++)if(isA[i]){const ph=(hsh(i,1)+T*(6+3*hsh(i,2)))%1;if(ph<0.18){wave[i]=1;st[i]=0.8}}}
+    if(ev.base==='flut'){const ax=nrm(sub(RAc,CEN));for(let i=0;i<verts.length;i++)if(isA[i]){const v=sub(verts[i].p,RAc),a=Math.atan2(dot(v,e2),dot(v,cross(ax,e2)))/(2*Math.PI);const ph=((a+T*5+(verts[i].g==='LA'?0.35:0))%1+1)%1;if(ph<0.16){wave[i]=1;st[i]=0.9}else if(ph<0.45)st[i]=0.5}}
+    if(ev.base==='vf'){for(let i=0;i<verts.length;i++)if(isV[i]){const ph=(hsh(i,3)*1.7+T*(4+2*hsh(i,4))+0.3*Math.sin(verts[i].p[1]*3+T))%1;if(ph<0.22){wave[i]=1;st[i]=0.8}}}
+    if(ev.base==='tdp'&&ev.s&&T>ev.s.t0){const uu=T-ev.s.t0;for(let i=0;i<verts.length;i++)if(isV[i]){const v=verts[i],th=(v.th??-90)/360,sh=0.25*Math.sin(2*Math.PI*0.45*uu);const ph=((th+(v.s??0.5)*(0.6+sh)-ev.s.tf*uu)%1+1)%1;if(ph<0.12){wave[i]=1;st[i]=1}else if(ph<0.4)st[i]=0.55}}
+    return{st,wave}}
+  /* ---------- UI ---------- */
+  const root=$('#heartbox');
+  root.innerHTML=`<div class="grid g2">
+   <div class="card hcard"><div class="row"><div class="seg" role="group" aria-label="Mode model jantung"><button data-hm="kor" aria-pressed="true">Teritori koroner</button><button data-hm="el" aria-pressed="false">Listrik jantung</button></div>
+    <div class="seg" role="group" aria-label="Arah pandang"><button data-vw="ant">Anterior</button><button data-vw="lat">Lateral kiri</button><button data-vw="inf">Inferior</button><button data-vw="post">Posterior</button></div></div>
+    <canvas id="hcv" tabindex="0" aria-label="Model jantung tiga dimensi. Seret atau gunakan tombol panah untuk memutar."></canvas>
+    <p class="note">Seret untuk memutar (atau tombol panah saat model dipilih). <label class="chk"><input type="checkbox" id="hsee"> Tembus pandang</label> <label class="chk"><input type="checkbox" id="hlab" checked> Label</label></p>
+    <div id="hel" hidden><div class="row"><label for="hrsel">Irama</label><select id="hrsel"></select><div class="seg" role="group" aria-label="Kecepatan"><button data-sp="0.25">×¼</button><button data-sp="0.5" aria-pressed="true">×½</button><button data-sp="1">×1</button></div><button id="hplay">Jeda</button></div>
+     <div class="scroll"><div class="strip hstrip" id="hstrip"></div></div><p class="hcap" id="hcap" aria-live="polite"></p></div>
+   </div>
+   <aside class="card" id="hside"></aside></div><div class="card" id="h12" hidden style="margin-top:20px"></div>`;
+  const cv=$('#hcv'),ctx=cv.getContext('2d');
+  let yaw=-0.35,pitch=0.15,mode='kor',art=null,lead=null,mi=false,see=false,lab=true,speed=0.5,playing=true,rid='sinus',EV=null,T0=performance.now(),Tp=0,raf=0,active=false;
+  const LD={I:[cs(0),-Math.sin(0),0],II:[cs(60),-Math.sin(60*D2R),0],III:[cs(120),-Math.sin(120*D2R),0],aVR:[cs(-150),-Math.sin(-150*D2R),0],aVL:[cs(-30),-Math.sin(-30*D2R),0],aVF:[0,-1,0]};
+  for(const[l,a]of Object.entries({V1:115,V2:95,V3:75,V4:60,V5:30,V6:5}))LD[l]=[Math.cos(a*D2R)*(l==='V1'?1:1),-0.18,Math.sin(a*D2R)];
+  for(const l in LD)LD[l]=nrm(LD[l]);
+  const LTXT={I:'lateral tinggi',aVL:'lateral tinggi',II:'inferior',III:'inferior',aVF:'inferior',V1:'septum (dan ventrikel kanan)',V2:'septum',V3:'anterior',V4:'anterior',V5:'lateral bawah',V6:'lateral bawah',aVR:'rongga ventrikel dan basal septum dari arah bahu kanan'};
+  const AINFO={LAD:{c:'ant',el:['V1','V2','V3','V4'],re:['III','aVF'],txt:'Memperdarahi dinding anterior, dua pertiga anterior septum, dan apeks. Oklusi LAD memberi ST elevasi di V1–V4 (septal V1–V2, anterior V3–V4). Oklusi proksimal bisa meluas ke I, aVL, V5–V6, dengan depresi resiprokal inferior.'},
+    LCx:{c:'lat',el:['I','aVL','V5','V6'],re:['III','aVF'],txt:'Memperdarahi dinding lateral dan inferolateral (posterior). Oklusi LCx memberi ST elevasi di I, aVL, V5–V6 dan sering samar. Keterlibatan dinding posterior tampak sebagai depresi ST di V1–V3; rekam V7–V9.'},
+    RCA:{c:'inf',el:['II','III','aVF'],re:['I','aVL'],txt:'Pada sistem dominan kanan, memperdarahi dinding inferior, septum inferior, ventrikel kanan, serta nodus SA dan AV. Oklusi RCA memberi ST elevasi di II, III, aVF (III > II) dengan depresi resiprokal di aVL. Rekam V4R untuk ventrikel kanan dan waspadai bradikardia atau blok AV.'}};
+  function side(){const h=$('#hside');
+    if(mode==='kor'){h.innerHTML=`<h2>Teritori koroner</h2><p class="note">Pilih arteri untuk melihat wilayah perdarahannya, atau pilih lead untuk melihat dinding yang "dilihat" lead itu.</p>
+      <h3>Arteri</h3><div class="opts col">${['LAD','LCx','RCA'].map(a=>`<button data-art="${a}" aria-pressed="${art===a}"><span class="sw" style="background:${ACOL[a]}"></span>${ANAME[a]}</button>`).join('')}</div>
+      <label class="chk" style="margin-top:10px"><input type="checkbox" id="hmi" ${mi?'checked':''} ${art?'':'disabled'}> Tampilkan infark akut (oklusi arteri terpilih)</label>
+      <h3>Lead EKG</h3><div class="lgrid">${LEADS.map(l=>`<button data-ld="${l}" aria-pressed="${lead===l}">${l}</button>`).join('')}</div>
+      <div id="htxt">${art?`<div class="key"><b>${esc(ANAME[art])}.</b> ${esc(AINFO[art].txt)}</div>`:''}${lead?`<p><b>Lead ${esc(lead)}</b> melihat dinding ${esc(LTXT[lead])}. Panah menunjukkan arah elektroda; dinding yang disorot menghadap lead ini.</p>`:''}</div>
+      <p class="note">Pola dominansi koroner bervariasi antarindividu. Segmen apikal inferior dan apikal lateral dapat diperdarahi LAD, RCA, atau LCx. Model ini skematik.</p>`}
+    else{const R=byId1[rid]||byId12[rid];h.innerHTML=`<h2>Listrik jantung</h2><h3>${esc(R.n)}</h3><p>${esc(EL[rid]||'')}</p>
+      <ul class="legend"><li><span class="sw" style="background:#ffd34d"></span>Muka gelombang depolarisasi</li><li><span class="sw" style="background:#ff7a3d"></span>Otot yang sedang terdepolarisasi</li><li><span class="sw" style="background:#7fd1ff"></span>Sistem konduksi aktif</li><li><span class="sw" style="background:#ff3355"></span>Blok konduksi</li></ul>
+      <p class="note">Garis tegak pada strip menandai saat yang sedang ditampilkan di model. Animasi diperlambat agar urutan aktivasi terlihat.</p>`}}
+  function panel12(){const box=$('#h12');if(mode!=='kor'||!art||!mi){box.hidden=true;return}box.hidden=false;const A=AINFO[art],S=build12(A.c,11),rows=[['I','aVR','V1','V4'],['II','aVL','V2','V5'],['III','aVF','V3','V6']];
+    let ov='';rows.forEach((row,i)=>row.forEach((l,c)=>{const k=A.el.includes(l)?'el':A.re.includes(l)?'re':'';if(k)ov+=`<rect x="${c*62.5+0.4}" y="${i*34+0.4}" width="61.7" height="33.2" rx="1.5" class="hl ${k}"/>`}));
+    box.innerHTML=`<div class="row"><h2 style="margin:0">EKG pada oklusi ${esc(art)}: ${esc(byId12[A.c].n)}</h2></div><p class="note"><span class="sw" style="background:#ff3355"></span> ST elevasi di lead yang menghadap wilayah infark · <span class="sw" style="background:#3b82f6"></span> depresi resiprokal</p>
+      <div class="scroll"><div class="strip wide">${svg12(S).replace('<g class="cg"></g></svg>',`<g>${ov}</g><g class="cg"></g></svg>`)}</div></div><p class="cal"></p>${info(byId12[A.c])}`;
+    caliper(box.querySelector('.strip'),box.querySelector('.cal'))}
+  function setEl(){EV=scenario(rid);$('#hstrip').innerHTML=EV.svg+'<div class="hcur" id="hcur"></div>';T0=performance.now();Tp=0;side()}
+  $('#hrsel').innerHTML=`<optgroup label="Irama">${RH.map(x=>`<option value="${x.id}">${esc(x.n)}</option>`).join('')}</optgroup><optgroup label="Gangguan konduksi (12 lead)">${['rbbb','lbbb','wpw'].map(i=>`<option value="${i}">${esc(byId12[i].n)}</option>`).join('')}</optgroup>`;
+  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.hm){mode=b.dataset.hm;root.querySelectorAll('[data-hm]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#hel').hidden=mode!=='el';if(mode==='el'){if(!EV)setEl();see=true;yaw=-0.35;pitch=0.15;$('#hsee').checked=true}else{see=false;$('#hsee').checked=false}side();panel12();kick()}
+    else if(b.dataset.vw){const v={ant:[0,0],lat:[-Math.PI/2,0],inf:[0,-1.3],post:[Math.PI,0]}[b.dataset.vw];yaw=v[0];pitch=v[1];kick()}
+    else if(b.dataset.art){art=art===b.dataset.art?null:b.dataset.art;if(!art)mi=false;side();panel12();kick()}
+    else if(b.dataset.ld){lead=lead===b.dataset.ld?null:b.dataset.ld;side();kick()}
+    else if(b.dataset.sp){speed=+b.dataset.sp;root.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',x===b));Tp=curT();T0=performance.now()}
+    else if(b.id==='hplay'){if(playing){Tp=curT();playing=false;b.textContent='Putar'}else{T0=performance.now();playing=true;b.textContent='Jeda'}kick()}});
+  root.addEventListener('change',e=>{if(e.target.id==='hmi'){mi=e.target.checked;panel12();kick()}else if(e.target.id==='hsee'){see=e.target.checked;kick()}else if(e.target.id==='hlab'){lab=e.target.checked;kick()}else if(e.target.id==='hrsel'){rid=e.target.value;setEl();kick()}});
+  let drag=null;cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*0.01;pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-drag[1])*0.01));drag=[e.clientX,e.clientY];kick()});
+  cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+  cv.addEventListener('keydown',e=>{const k={ArrowLeft:[-0.15,0],ArrowRight:[0.15,0],ArrowUp:[0,-0.15],ArrowDown:[0,0.15]}[e.key];if(k){e.preventDefault();yaw+=k[0];pitch=Math.max(-1.5,Math.min(1.5,pitch+k[1]));kick()}});
+  const curT=()=>playing?(Tp+(performance.now()-T0)/1000*speed)%DUR:Tp;
+  /* ---------- render ---------- */
+  function rot(p){const q=sub(p,CEN),cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+    const x=q[0]*cy+q[2]*sy,z1=-q[0]*sy+q[2]*cy,y=q[1]*cp-z1*sp,z=q[1]*sp+z1*cp;return[x,y,z]}
+  let W=0,H=0,SC=1;
+  function proj(r){const f=9/(9-r[2]);return[W/2+r[0]*SC*f,H/2-r[1]*SC*f*1+H*0.02]}
+  const probe=document.createElement('span');probe.style.display='none';root.appendChild(probe);
+  const cvar=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+  function col(hex){const n=parseInt(hex.slice(1),16);return[n>>16&255,n>>8&255,n&255]}
+  const TC={LAD:col(ACOL.LAD),LCx:col(ACOL.LCx),RCA:col(ACOL.RCA)},MUS=col('#d89a9a'),ATR=col('#c9a0a6'),VES={AO:col('#c0504d'),PA:col('#6f86c6')},GREY=col('#b9aeb0');
+  const L0=nrm([-0.35,0.55,0.75]);
+  function draw(){const dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=Math.round(Math.min(520,Math.max(320,w*0.85)));
+    if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+'px'}
+    ctx.setTransform(dpr,0,0,dpr,0,0);W=w;H=h;SC=Math.min(w,h)/4.6;ctx.clearRect(0,0,w,h);
+    const R=verts.map(v=>rot(v.p)),P=R.map(proj);const T=mode==='el'?curT():0;const S=mode==='el'&&EV?stateAt(T,EV):null;
+    const pulse=0.5+0.5*Math.sin(performance.now()/260);const ld=lead?LD[lead]:null;
+    const items=[];
+    for(const f of faces){const n=rot(add(f.n,CEN));const nz=n[2];if(!see&&nz<-0.05)continue;
+      let c,al=see?0.22:1;const g=f.g;
+      if(mode==='kor'){if(g==='AO'||g==='PA')c=VES[g];else if(g==='RA'||g==='LA')c=ATR;else c=art?(f.t===art?TC[art]:GREY):(f.t?TC[f.t]:MUS);
+        if(mi&&art&&f.t===art){c=[255,40+60*pulse,70];}
+        if(ld&&(g==='LV'||g==='RV')&&dot(f.n,ld)>0.55){c=c.map((x,i)=>x*0.55+[255,236,120][i]*0.45)}}
+      else{c=g==='AO'||g==='PA'?VES[g]:g==='RA'||g==='LA'?ATR:MUS;if(S){let sv=0,wv=0;for(const i of f.v){sv+=S.st[i];wv+=S.wave[i]}sv/=4;wv/=4;
+          if(sv>0.02){const k=Math.min(1,sv);c=c.map((x,i)=>x*(1-k)+[255,122,61][i]*k);al=see?0.22+0.6*k:1}
+          if(wv>0.2){c=c.map((x,i)=>x*(1-wv)+[255,211,77][i]*wv);al=see?0.9:1}}}
+      const sh=0.5+0.5*Math.max(0,Math.abs(dot(n,L0)));
+      items.push({z:(R[f.v[0]][2]+R[f.v[1]][2]+R[f.v[2]][2]+R[f.v[3]][2])/4,f,c:c.map(x=>Math.round(x*sh)),al})}
+    const lineItems=[];
+    if(mode==='kor')for(const a of ['LAD','LCx','RCA'])for(const pth of ART[a]){const rp=pth.map(rot);for(let i=0;i<rp.length-1;i++){const z=(rp[i][2]+rp[i+1][2])/2;lineItems.push({z,a:rp[i],b:rp[i+1],col:ACOL[a],w:art===a?4:2.6,dim:art&&art!==a})}}
+    for(const it of lineItems)items.push({z:it.z+0.02,ln:it});
+    items.sort((a,b)=>a.z-b.z);
+    for(const it of items){if(it.ln){const l=it.ln;if(!see&&false)continue;const A=proj(l.a),Bp=proj(l.b);ctx.globalAlpha=l.dim?0.35:1;ctx.strokeStyle=l.col;ctx.lineWidth=l.w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(Bp[0],Bp[1]);ctx.stroke();continue}
+      const f=it.f;ctx.globalAlpha=it.al;ctx.fillStyle=`rgb(${it.c[0]},${it.c[1]},${it.c[2]})`;ctx.beginPath();for(let k=0;k<4;k++){const p=P[f.v[k]];k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}ctx.closePath();ctx.fill();
+      if(!see){ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=0.6;ctx.stroke()}}
+    ctx.globalAlpha=1;
+    if(mode==='el')drawCS(T);
+    if(ld){const o=rot(CEN),tip=rot(add(CEN,mulv(ld,2.6))),A=proj(o),Bp=proj(tip);ctx.strokeStyle='#ffc60b';ctx.fillStyle='#ffc60b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(Bp[0],Bp[1]);ctx.stroke();
+      const ang=Math.atan2(Bp[1]-A[1],Bp[0]-A[0]);ctx.beginPath();ctx.moveTo(Bp[0],Bp[1]);ctx.lineTo(Bp[0]-12*Math.cos(ang-0.4),Bp[1]-12*Math.sin(ang-0.4));ctx.lineTo(Bp[0]-12*Math.cos(ang+0.4),Bp[1]-12*Math.sin(ang+0.4));ctx.fill();
+      txt(lead,Bp[0]+8*Math.cos(ang),Bp[1]+8*Math.sin(ang)+4,'#ffc60b',15)}
+    if(lab)labels();compass();
+    if(mode==='el'){const c=$('#hcur');if(c)c.style.left=(100*T/DUR)+'%';caption(T)}}
+  function txt(s,x,y,c,sz=13){ctx.font=`700 ${sz}px "Public Sans",system-ui,sans-serif`;ctx.lineWidth=3;ctx.strokeStyle=cvar('--card');ctx.strokeText(s,x,y);ctx.fillStyle=c;ctx.fillText(s,x,y)}
+  function labels(){const ink=cvar('--ink');const L=[['Anterior',PT(0.5,0,1.15),radial(0)],['Lateral',PT(0.5,90,1.15),radial(90)],['Inferior',PT(0.5,180,1.15),radial(180)],['Apeks',PT(1.05,0,0),u],['Ventrikel kanan',PRV(0.35,-90,1.12),radial(-90)],['Atrium kanan',add(RAc,mulv(nrm(sub(RAc,CEN)),RAr+0.15)),nrm(sub(RAc,CEN))],['Atrium kiri',add(LAc,mulv(nrm(sub(LAc,CEN)),LAr+0.15)),nrm(sub(LAc,CEN))]];
+    ctx.textAlign='center';for(const[s,p,n]of mode==='el'?L.slice(3):L){const rn=rot(add(n,CEN));if(rn[2]<0.05&&!see)continue;const q=proj(rot(p));txt(s,q[0],q[1],ink,12)}ctx.textAlign='start'}
+  function compass(){const o=[46,H-40],ax=[['Ki',[1,0,0]],['Sup',[0,1,0]],['Ant',[0,0,1]]];const ink=cvar('--mut');
+    for(const[s,d]of ax){const r=rot(add(d,CEN));const x=o[0]+r[0]*24,y=o[1]-r[1]*24;ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(o[0],o[1]);ctx.lineTo(x,y);ctx.stroke();txt(s,x-6,y+4,ink,11)}}
+  function seg(pth,color,w,glow){const rp=pth.map(p=>proj(rot(p)));ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';if(glow){ctx.shadowColor=color;ctx.shadowBlur=12}ctx.beginPath();rp.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.shadowBlur=0}
+  function node(p,r,color,glow){const q=proj(rot(p));if(glow){ctx.shadowColor=color;ctx.shadowBlur=16}ctx.fillStyle=color;ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fill();ctx.shadowBlur=0}
+  function drawCS(T){const ev=EV;if(!ev)return;const base='rgba(120,150,170,.75)',on='#7fd1ff';
+    const near=(list,k,a,b)=>list.some(e=>(!k||k.includes(e.k))&&T-e.t>=a&&T-e.t<=b);
+    const aOn=near(ev.A,['sa'],0,0.09),retro=near(ev.A,['retro'],0,0.08),avOn=(ev.av||[]).some(([a,b])=>T>=a&&T<=b);
+    const hisOn=ev.V.some(e=>['n','rbbb','lbbb','wpw'].includes(e.k)&&T-e.t>=-0.02&&T-e.t<=0.03),purkOn=ev.V.some(e=>['n','rbbb','lbbb','wpw'].includes(e.k)&&T-e.t>=0&&T-e.t<=0.06);
+    for(const p of CS.inter)seg(p,aOn||retro?on:base,aOn||retro?3:1.6,aOn||retro);for(const p of CS.bach)seg(p,aOn?on:base,aOn?3:1.6,aOn);
+    seg(CS.his[0],hisOn||avOn?on:base,hisOn?3.4:2,hisOn);
+    const rbBlk=rid==='rbbb',lbBlk=rid==='lbbb';
+    for(const p of CS.rbb)seg(p,rbBlk?'#ff3355':purkOn?on:base,purkOn&&!rbBlk?3:1.8,purkOn&&!rbBlk);
+    for(const p of CS.lbb)seg(p,lbBlk?'#ff3355':purkOn?on:base,purkOn&&!lbBlk?3:1.8,purkOn&&!lbBlk);
+    for(const p of CS.purk)seg(p,purkOn?on:base,purkOn?2.4:1.2,purkOn);
+    if(rid==='wpw'){const apOn=ev.A.some(e=>T-e.t>=0.06&&T-e.t<=ev.S.pr+0.02);for(const p of CS.ap)seg(p,apOn?'#ffd34d':'#c9a227',apOn?4:2.4,apOn)}
+    const ectOn=near(ev.A,['ect'],0,0.05);if(ectOn)node(LAE,7,'#ffd34d',true);
+    const saStop=rid==='pause'||rid==='asys'||rid==='junc'||ev.base==='fib'||ev.base==='flut';
+    node(SA,saStop?5:6,aOn?'#ffd34d':saStop?'#8a7f80':'#f2a541',aOn);
+    const blk=ev.blk.some(t=>T>=t&&T<=t+0.35);node(AVN,6,blk?'#ff3355':avOn||retro?'#ffd34d':'#f2a541',avOn||blk||retro);
+    if(blk){const q=proj(rot(AVN));txt('Blok',q[0]+10,q[1]-8,'#ff3355',14)}
+    if(lab){const q1=proj(rot(SA)),q2=proj(rot(AVN)),q3=proj(rot(HIS));const ink=cvar('--mut');txt('Nodus SA',q1[0]+9,q1[1]-6,ink,11);txt('Nodus AV',q2[0]-58,q2[1]+16,ink,11);txt('His',q3[0]+8,q3[1]+4,ink,11)}}
+  let lastCap='';
+  function caption(T){const ev=EV,c=[];const inA=(k,a,b)=>ev.A.some(e=>e.k===k&&T-e.t>=a&&T-e.t<=b);
+    if(ev.base==='fib')c.push('Atrium: gelombang mikro kacau (fibrilasi), tanpa gelombang P');
+    if(ev.base==='flut')c.push('Atrium: sirkuit reentri besar ±300/menit (gelombang F)');
+    if(ev.base==='vf')c.push('Ventrikel: aktivitas listrik kacau, tanpa pompa efektif');
+    if(ev.base==='tdp'&&ev.s&&T>ev.s.t0)c.push('Gelombang reentri berputar di ventrikel (torsades de pointes)');
+    if(rid==='asys')c.push('Tidak ada aktivitas listrik');
+    if(inA('sa',0,0.1))c.push('Nodus SA melepaskan impuls; atrium terdepolarisasi (gelombang P)');
+    if(inA('ect',0,0.11))c.push('Fokus ektopik di atrium melepaskan impuls lebih awal (P prematur)');
+    if(inA('retro',0,0.09))c.push('Atrium teraktivasi retrograd dari arah nodus AV');
+    if(ev.blk.some(t=>T>=t&&T<=t+0.35))c.push('Impuls diblok: P tidak diikuti QRS');
+    else if((ev.av||[]).some(([a,b])=>T>=a&&T<=b))c.push(rid==='wpw'?'Impuls mendahului lewat jalur tambahan sementara nodus AV menahan (PR pendek)':'Impuls tertahan di nodus AV (segmen PR)');
+    const v=ev.V.find(e=>T-e.t>=0&&T-e.t<=VDUR[e.k]);
+    if(v)c.push({n:'Depolarisasi ventrikel lewat His–Purkinje (QRS sempit)',v:'Impuls dari fokus ventrikel menyebar lambat antarsel otot (QRS lebar)',e:'Irama lolos dari bawah blok mengaktivasi ventrikel (QRS lebar, lambat)',rbbb:'Ventrikel kiri lebih dulu, ventrikel kanan menyusul terlambat (RBBB)',lbbb:'Ventrikel kanan lebih dulu, ventrikel kiri menyusul terlambat (LBBB)',wpw:'Sebagian ventrikel teraktivasi dini lewat jalur tambahan (gelombang delta), lalu sisanya lewat His–Purkinje'}[v.k]);
+    else if(ev.V.some(e=>T-e.t>VDUR[e.k]&&T-e.t<0.42))c.push('Repolarisasi ventrikel (segmen ST dan gelombang T)');
+    const s=c.join(' · ')||'Fase istirahat listrik (diastol)';if(s!==lastCap){lastCap=s;$('#hcap').textContent=s}}
+  function loop(){raf=0;if(!active)return;draw();if((mode==='el'&&playing)||(mi&&art&&mode==='kor'))raf=requestAnimationFrame(loop)}
+  function kick(){if(!raf&&active)raf=requestAnimationFrame(loop)}
+  new ResizeObserver(()=>kick()).observe(cv);
+  side();
+  return{show(){active=true;kick()},hide(){active=false;if(raf)cancelAnimationFrame(raf);raf=0},rhythm(id){if(mode!=='el')root.querySelector('[data-hm="el"]').click();const sel=$('#hrsel');sel.value=id;sel.dispatchEvent(new Event('change',{bubbles:true}))},setT(t){Tp=t;playing=false;$('#hplay').textContent='Putar';kick()},info:()=>EV&&{A:EV.A.map(e=>e.t),V:EV.V.map(e=>e.t)}};
+}
 /* ================= wiring ================= */
 const cfg1={list:RH,build:build1,render:s=>svgStrip(s),meas:meas1},cfg12={list:C12,build:build12,render:svg12,meas:meas12,cls:'wide'};
-let view='latihan',m12='q',qa,qb,aa,ab;
-const VIEWS=['latihan','ekg12','kasus','banding','atlas','evaluasi','validasi','belajar','tentang'];
+let HEART=null,view='latihan',m12='q',qa,qb,aa,ab;
+const VIEWS=['latihan','ekg12','kasus','banding','atlas','evaluasi','validasi','belajar','jantung','tentang'];
 function setM12(m){m12=m;$('#quizB').hidden=m!=='q';$('#atlB').hidden=m!=='a';$('#m12q').setAttribute('aria-pressed',m==='q');$('#m12a').setAttribute('aria-pressed',m==='a');snap()}
 $('#m12q').addEventListener('click',()=>setM12('q'));$('#m12a').addEventListener('click',()=>setM12('a'));
 function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'latihan';
   for(const v of VIEWS)$('#v-'+v).hidden=v!==view;
+  if(view==='jantung'){HEART=HEART||Heart3D();HEART.show()}else HEART?.hide();
   for(const a of document.querySelectorAll('nav a'))a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');document.querySelector('nav a[aria-current]')?.scrollIntoView({inline:'nearest',block:'nearest'})}
 addEventListener('hashchange',route);
 addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;if(view==='latihan')qa?.key(e);else if(view==='ekg12'&&m12==='q')qb?.key(e);
