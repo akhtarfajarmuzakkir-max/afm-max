@@ -10,3 +10,9 @@ Skrip konversi: tools/heart/prep.py
 ----
 Firebase JavaScript SDK (www/fb.js, dibundel dari npm firebase@13.5.1)
 Copyright Google LLC. Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+----
+Suara jantung (S1/S2) di Jantung 3D: CirCor DigiScope Phonocardiogram Dataset v1.0.3
+Oliveira J, Renna F, Costa P, Nogueira M, Oliveira AC, Elola A, et al. PhysioNet. https://physionet.org/content/circor-heart-sound/1.0.3/
+Licensed under the Open Data Commons Attribution License v1.0: https://opendatacommons.org/licenses/by/1-0/
+Perubahan: rata-rata sepuluh siklus dari rekaman 50687_TV, filter pita, penguatan harmonik.
