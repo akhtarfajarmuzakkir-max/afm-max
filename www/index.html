@@ -1105,9 +1105,21 @@ const AKEY='ekg-aktivitas-v1',PKEY='ekg-progres-ok-v1';let akt=lsGet(AKEY,{tutor
 function aktAdd(k,id){akt[k]=(akt[k]||0)+1;if(id){akt.lihat=akt.lihat||{};akt.lihat[id]=1}lsSet(AKEY,akt);pgTouch()}
 function pgCollect(){const q=k=>{const x=lsGet(k,null);if(!x||!x.s)return null;const s={};for(const[id,a]of Object.entries(x.s))if(a.n)s[id]=[a.n,a.c];return{n:x.n,c:x.c,t:Math.round(x.time||0),best:x.best||0,s}};
   const k=lsGet(KKEY,{}),ks={};for(const[id,b]of Object.entries(k))ks[id]=[b.best,b.n];const b=lsGet(BKEY,{n:0,c:0}),t=lsGet(TKEY,{});
-  return{kode:(t.kode||'').slice(0,40),irama:q('ekg-cepat-v1'),ekg12:q('ekg-cepat-12-v1'),kasus:ks,banding:{n:b.n||0,c:b.c||0},tutor:akt.tutor||0,jantung:akt.jantung||0,atlas:akt.atlas||0,lihat:Object.keys(akt.lihat||{}).length,
-    tes:{pre:t.pre?[t.pre.score,t.pre.n]:null,post:t.post?[t.post.score,t.post.n]:null}}}
+  const A0=akt.srv||{};return{kode:(t.kode||A0.kode||'').slice(0,40),irama:q('ekg-cepat-v1'),ekg12:q('ekg-cepat-12-v1'),kasus:ks,banding:{n:b.n||0,c:b.c||0},tutor:akt.tutor||0,jantung:akt.jantung||0,atlas:akt.atlas||0,lihat:Math.max(Object.keys(akt.lihat||{}).length,A0.lihat||0),
+    tes:{pre:t.pre?[t.pre.score,t.pre.n]:(A0.tes?.pre||null),post:t.post?[t.post.score,t.post.n]:(A0.tes?.post||null)}}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&pgTimer){clearTimeout(pgTimer);pgTimer=0;pgSave()}});
+
+/* Pulihkan progres dari server bila perangkat ini lebih sedikit datanya (misalnya setelah aplikasi dipasang ulang). Hanya menambah, tidak pernah mengurangi. */
+function pgMerge(d){if(!d)return false;let ch=false;
+  for(const[key,f]of[['ekg-cepat-v1','irama'],['ekg-cepat-12-v1','ekg12']]){const q=d[f];if(!q||!q.s)continue;const L=lsGet(key,null)||{s:{},n:0,c:0,time:0,streak:0,best:0};L.s=L.s||{};
+    for(const[id,v]of Object.entries(q.s)){const[n,c]=v;if(!L.s[id]||(L.s[id].n||0)<n){L.s[id]={...(L.s[id]||{}),n,c};ch=true}}
+    if((q.n||0)>(L.n||0)){L.n=q.n;L.c=q.c||0;L.time=Math.max(L.time||0,q.t||0);ch=true}if((q.best||0)>(L.best||0)){L.best=q.best;ch=true}lsSet(key,L)}
+  const K=lsGet(KKEY,{});for(const[id,v]of Object.entries(d.kasus||{})){const[b,n]=v;if(!K[id]||(K[id].n||0)<n||(K[id].best||0)<b){K[id]={best:Math.max(b,K[id]?.best||0),n:Math.max(n,K[id]?.n||0)};ch=true}}lsSet(KKEY,K);
+  const Bd=lsGet(BKEY,{n:0,c:0});if((d.banding?.n||0)>(Bd.n||0)){lsSet(BKEY,{n:d.banding.n,c:d.banding.c||0});ch=true}
+  for(const k of['tutor','jantung','atlas'])if((d[k]||0)>(akt[k]||0)){akt[k]=d[k];ch=true}
+  akt.srv={kode:d.kode||'',lihat:d.lihat||0,tes:d.tes||null};lsSet(AKEY,akt);
+  if(d.kode&&!tres.kode){tres.kode=d.kode;lsSet(TKEY,tres)}
+  return ch}
 function pgTouch(){if(!PGB||OWNER)return;clearTimeout(pgTimer);pgTimer=setTimeout(pgSave,4000)}
 async function pgSave(){if(pgBusy){pgTouch();return}const d=pgCollect(),j=JSON.stringify(d);if(j===pgLast)return;pgBusy=true;
   try{await PGB.save({...d,upd:Date.now()});pgLast=j}catch(e){}pgBusy=false}
@@ -1156,7 +1168,8 @@ async function fbBoot(){if(!/^(https?|capacitor):$/.test(location.protocol))retu
   try{await loadJS('fb.js');MaccaFB.init(C)}catch(e){warn('Login belum aktif: modul Firebase gagal dimuat. Periksa koneksi lalu muat ulang.');return}
   let seq=0;MaccaFB.onUser(async u=>{const my=++seq;FBU=u;const adm=!!u&&((C.admins||[]).includes(u.uid)||await MaccaFB.canReadAll());if(my!==seq)return;if(u&&FBU)u=FBU;
     if(u&&adm){OWNER=true;PGB=null;pgStart()}else{OWNER=false;$('#navpantau').hidden=true;if(pgUnsub){pgUnsub();pgUnsub=null}
-      PGB=u?{save:d=>MaccaFB.save(u.uid,{...d,nama:(FBU.name||'').slice(0,80)})}:null;if(u){pgLast='';pgTouch()}}
+      PGB=u?{save:d=>MaccaFB.save(u.uid,{...d,nama:(FBU.name||'').slice(0,80)})}:null;
+      if(u){let srv=null;try{srv=await MaccaFB.getMine(u.uid)}catch(e){}if(my!==seq)return;if(pgMerge(srv)&&!sessionStorage.getItem('ekg-pulih')){sessionStorage.setItem('ekg-pulih','1');location.reload();return}pgLast='';pgTouch()}}
     $('#fbcard')?.remove();if(!u&&!lsGet('ekg-fb-nanti',0))fbCard();fbBar()})}
 function fbBar(){let b=$('#fbbar');if(!b){b=document.createElement('div');b.id='fbbar';b.className='fbbar';b.setAttribute('role','status')}(document.querySelector('main .wrap')||document.querySelector('main')).prepend(b);
   if(FBU){b.innerHTML=`<span>Masuk sebagai <b></b> <span class="mut"></span>. ${OWNER?'Akun ini dikenali sebagai <b>dosen</b>.':'Progres latihan Anda terkirim ke dosen.'}</span>${OWNER?'<a class="btn pri" href="#pantau">Buka Progres mahasiswa</a>':''}<button class="lnk" data-fbout>Keluar</button><small class="uid">UID: <code></code></small>`;
