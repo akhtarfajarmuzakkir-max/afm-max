@@ -46,14 +46,18 @@ jobs:
         working-directory: android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: maccaekg
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug assembleRelease bundleRelease
           mkdir -p ../dist
-          cp app/build/outputs/apk/debug/app-debug.apk ../dist/MaccaEKG-uji-coba.apk
-          if [ -n "$ANDROID_KEYSTORE_PATH" ]; then cp app/build/outputs/apk/release/app-release.apk ../dist/MaccaEKG-rilis.apk; fi
+          if [ -n "$ANDROID_KEYSTORE_PATH" ]; then
+            cp app/build/outputs/apk/release/app-release.apk ../dist/MaccaEKG.apk
+            echo "APK rilis ditandatangani kunci tetap"
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk ../dist/MaccaEKG-uji-coba.apk
+          fi
           cp app/build/outputs/bundle/release/app-release.aab ../dist/MaccaEKG-playstore.aab
       - uses: actions/upload-artifact@v4
         with:
@@ -67,6 +71,6 @@ jobs:
           name: Macca EKG ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('1.0.{0}', github.run_number) }}
           make_latest: true
           body: |
-            Unduh **MaccaEKG-uji-coba.apk** lalu buka di ponsel Android untuk memasang (izinkan "pasang dari sumber tidak dikenal").
+            Unduh file **.apk** di bawah lalu buka di ponsel Android untuk memasang (izinkan "pasang dari sumber tidak dikenal").
             File .aab untuk diunggah ke Google Play Console.
           files: dist/*
