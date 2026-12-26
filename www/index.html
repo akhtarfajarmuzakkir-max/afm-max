@@ -1224,10 +1224,10 @@ function Heart3D(){
   function scenario(id){
     const ev={A:[],V:[],blk:[],base:'flat',lead:'II'};let s;
     if(COND12[id]){const S=build12(id,11);ev.lead=COND12[id];ev.S=S;
-      for(const b of S.beats){const on=b.t-S.qrs/2;if(on>DUR+0.5)break;ev.A.push({t:on-S.pr,k:'sa'});ev.V.push({t:on,k:id});ev.av=ev.av||[];ev.av.push([on-S.pr+0.09,on])}
+      for(const b of S.beats){const on=b.t-S.qrs/2;if(on>DUR+0.5)break;ev.A.push({t:on-S.pr,k:'sa'});ev.V.push({t:on,k:id,b,S});ev.av=ev.av||[];ev.av.push([on-S.pr+0.09,on])}
       ev.svg=strip12(S,ev.lead);return ev}
     s=build1(id,11);ev.base=s.base;ev.svg=svgStrip(s);ev.s=s;
-    for(const b of s.beats){const q=b.qrs||0.08,on=b.kind==='n'?b.t-q/2:b.t-0.05;ev.V.push({t:on,k:b.kind==='n'?'n':b.kind})}
+    for(const b of s.beats){const q=b.qrs||0.08,on=b.kind==='n'?b.t-q/2:b.t-0.05;ev.V.push({t:on,k:b.kind==='n'?'n':b.kind,b})}
     ev.av=[];
     for(const p of s.P){const on=p.t-0.06;if(p.a<0){ev.A.push({t:on,k:'retro'});continue}
       ev.A.push({t:on,k:p.ect?'ect':'sa'});
@@ -1286,7 +1286,7 @@ function Heart3D(){
     else if(b.dataset.sp){speed=+b.dataset.sp;root.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',x===b));Tp=curT();T0=performance.now()}
     else if(b.id==='hplay'){if(playing){Tp=curT();playing=false;b.textContent='Putar'}else{T0=performance.now();playing=true;b.textContent='Jeda'}kick()}});
   root.addEventListener('input',e=>{if(e.target.id==='hvol')vol=+e.target.value});
-  root.addEventListener('change',e=>{if(e.target.id==='hmi'){mi=e.target.checked;panel12();kick()}else if(e.target.id==='hsee'){see=e.target.checked;kick()}else if(e.target.id==='hlab'){lab=e.target.checked;kick()}else if(e.target.id==='hbeat'){beat=e.target.checked;kick()}else if(e.target.id==='hsnd'){snd=e.target.checked;$('#hvol').hidden=!snd;if(snd){sndInit();if(mode==='kor'&&!beat){beat=true;$('#hbeat').checked=true}}lastT=null;kick()}else if(e.target.id==='hvol'){vol=+e.target.value}else if(e.target.id==='hrsel'){rid=e.target.value;setEl();kick()}});
+  root.addEventListener('change',e=>{if(e.target.id==='hmi'){mi=e.target.checked;panel12();kick()}else if(e.target.id==='hsee'){see=e.target.checked;kick()}else if(e.target.id==='hlab'){lab=e.target.checked;kick()}else if(e.target.id==='hbeat'){beat=e.target.checked;kick()}else if(e.target.id==='hsnd'){snd=e.target.checked;$('#hvol').hidden=!snd;if(snd){sndInit();if(mode==='kor'&&!beat){beat=true;$('#hbeat').checked=true}}hz=null;kick()}else if(e.target.id==='hvol'){vol=+e.target.value}else if(e.target.id==='hrsel'){rid=e.target.value;setEl();kick()}});
   const ptr=new Map();let pinch=0;
   cv.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);if(ptr.size===2){const[p,q]=[...ptr.values()];pinch=Math.hypot(p[0]-q[0],p[1]-q[1])}});
   cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
@@ -1482,24 +1482,35 @@ function Heart3D(){
   function sndInit(){if(AC)return AC.resume();const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();
     for(const k of ['s1','s2']){const bs=atob(HS[k]),n=bs.length>>1,src=new Float32Array(n);for(let i=0;i<n;i++){let v=bs.charCodeAt(2*i)|(bs.charCodeAt(2*i+1)<<8);if(v>32767)v-=65536;src[i]=v/32768}
       const r=AC.sampleRate/HS.sr,m=Math.floor(n*r),b=AC.createBuffer(1,m,AC.sampleRate),o=b.getChannelData(0);for(let j=0;j<m;j++){const x=j/r,i=Math.floor(x),f=x-i;o[j]=src[i]*(1-f)+(src[Math.min(n-1,i+1)]||0)*f}SB[k]=b}}
-  function sPlay(k,g,dl=0){if(!AC||!SB[k]||g<=0)return;const a=AC.createBufferSource(),G=AC.createGain();a.buffer=SB[k];G.gain.value=Math.min(1.5,g)*vol;a.connect(G).connect(AC.destination);a.start(AC.currentTime+dl)}
+  function sPlay(k,g,dl=0){if(!AC||!SB[k]||g<=0)return;const a=AC.createBufferSource(),G=AC.createGain();a.buffer=SB[k];G.gain.value=Math.min(1.5,g)*vol;a.connect(G).connect(AC.destination);a.start(AC.currentTime+dl);return a}
   const hh=x=>{const v=Math.sin(x*127.1+311.7)*43758.5453;return v-Math.floor(v)};
   function beatSnd(ev,i){const e=ev.V[i],pv=ev.V[i-1],rr=pv?e.t-pv.t:(ev.V[i+1]?ev.V[i+1].t-e.t:0.8);
     let g1=1;const a=ev.A.filter(x=>(x.k==='sa'||x.k==='ect')&&x.t<e.t-0.05&&x.t>e.t-0.42).pop();
     if(a){const pr=e.t-a.t;g1=pr<0.14?1.35:pr>0.24?0.6:pr>0.2?0.8:1}
     else if(ev.base==='fib')g1=0.55+0.85*Math.max(0,Math.min(1,(0.95-rr)/0.55));
     else g1=0.75+0.45*hh(e.t);
-    let qt=Math.max(0.26,Math.min(0.46,0.39*Math.sqrt(Math.max(0.3,rr))));if(rid==='lqt')qt+=0.12;if(e.k==='v')qt+=0.04;
-    const split=e.k==='rbbb'||e.k==='v'?0.06:0,g2=e.k==='v'?0.6:rr<0.45?0.75:1;if(e.k==='v')g1*=0.8;
-    return{t1:e.t+0.03,t2:e.t+qt,g1,g2,split}}
-  function sndTick(){if(!snd||!AC||!active){lastT=null;return}
-    let ev,T;if(mode==='el'){if(!playing||!EV){lastT=null;return}ev=EV;T=curT()}else{if(!beat){lastT=null;return}ev=BEV||(BEV=scenario('sinus'));T=(performance.now()/1000)%DUR}
-    if(ev!==lastEv||lastT===null){lastEv=ev;lastT=T;return}
-    if(ev.base==='vf'||rid==='asys'&&mode==='el'){lastT=T;return}
-    const inR=t=>T>=lastT?(t>lastT&&t<=T):(t>lastT||t<=T),t0=ev.s&&ev.base==='tdp'?ev.s.t0:Infinity;
-    for(let i=0;i<ev.V.length;i++){const e=ev.V[i];if(e.t>=DUR)break;if(e.t>t0)continue;const b=beatSnd(ev,i),w=x=>x%DUR;
-      if(inR(w(b.t1)))sPlay('s1',b.g1);if(inR(w(b.t2))){if(b.split){sPlay('s2',b.g2*0.75);sPlay('s2',b.g2*0.6,b.split)}else sPlay('s2',b.g2)}}
-    lastT=T}
+    const B=e.b;let t2,t1=e.t+0.03;
+    if(B&&e.S){const q=e.S.qrs,r2=B.rr||rr,d=e.S.L&&e.S.L[ev.lead]||{},ts=d.ts||(0.035*Math.sqrt(r2)+0.012);t2=B.t+q/2+0.2*Math.sqrt(r2)+0.03+(e.S.qtx||0)+1.3*ts}
+    else if(B&&B.kind==='n'){const q=B.qrs||0.08,r2=B.rr||0.8,ts=B.tSig||(0.035*Math.sqrt(r2)+0.012);t2=B.t+q/2+0.2*Math.sqrt(r2)+0.03+(B.qtx||0)+1.3*ts}
+    else if(B){const r2=B.rr||0.8;t2=B.t+0.15+0.25*Math.sqrt(r2)+0.08;t1=B.t-0.02}
+    else t2=e.t+Math.max(0.26,Math.min(0.46,0.39*Math.sqrt(Math.max(0.3,rr))));
+    const wide=e.k==='v'||e.k==='e',split=e.k==='rbbb'||e.k==='v'?0.06:0,g2=e.k==='v'?0.6:rr<0.45?0.75:1;if(e.k==='v')g1*=0.8;
+    return{t1,t2,g1,g2,split}}
+  let SQ=[],hz=null,prevT=0,cyc=0,live=[];
+  function sndList(ev){if(ev.snd)return ev.snd;const L=[];if(ev.base!=='vf'){const t0=ev.s&&ev.base==='tdp'?ev.s.t0:Infinity;
+      for(let i=0;i<ev.V.length;i++){const e=ev.V[i];if(e.t>=DUR)break;if(e.t>t0)continue;const b=beatSnd(ev,i);if(b.t1<0)continue;
+        L.push({t:b.t1,k:'s1',g:b.g1});if(b.t2+b.split>=DUR)continue;if(b.split){L.push({t:b.t2,k:'s2',g:b.g2*0.75});L.push({t:b.t2+b.split,k:'s2',g:b.g2*0.6})}else L.push({t:b.t2,k:'s2',g:b.g2})}}
+    return ev.snd=L.sort((a,b)=>a.t-b.t)}
+  function sndStop(){for(const a of live)try{a.stop()}catch(e){}live=[]}
+  function sndTick(){if(!snd||!AC||!active){hz=null;return}
+    let ev,T,sp;if(mode==='el'){if(!playing||!EV){if(hz!==null)sndStop();hz=null;return}ev=EV;T=curT();sp=speed}else{if(!beat){hz=null;return}ev=BEV||(BEV=scenario('sinus'));T=(performance.now()/1000)%DUR;sp=1}
+    if(ev!==lastEv||hz===null||sp!==lastSp){if(hz!==null)sndStop();lastEv=ev;lastSp=sp;cyc=0;prevT=T;hz=T;return}
+    if(T<prevT-DUR/2)cyc++;prevT=T;const A=cyc*DUR+T,LA=0.25*sp,lat=(AC.outputLatency||0)+(AC.baseLatency||0),L=sndList(ev);
+    if(rid==='asys'&&mode==='el'){hz=A+LA;return}
+    for(let k=Math.floor(hz/DUR);k<=Math.floor((A+LA)/DUR);k++)for(const it of L){const ta=k*DUR+it.t;if(ta<=hz||ta>A+LA)continue;
+      const when=AC.currentTime+(ta-A)/sp-lat;const src=sPlay(it.k,it.g,Math.max(0,when-AC.currentTime));if(src){live.push(src);src.onended=()=>{const j=live.indexOf(src);if(j>=0)live.splice(j,1)}}}
+    hz=Math.max(hz,A+LA)}
+  let lastSp=0;
   function loop(){raf=0;if(!active||!gl)return;draw();sndTick();if(mode==='el'&&playing||mode==='kor'&&(beat||mi&&art))raf=requestAnimationFrame(loop)}
   function kick(){if(!raf&&active)raf=requestAnimationFrame(loop)}
   new ResizeObserver(()=>kick()).observe(cv);
@@ -1509,7 +1520,7 @@ function Heart3D(){
     catch(e){$('#hload').textContent='Model jantung tidak dapat dimuat di perangkat ini ('+String(e.message||e).slice(0,60)+').'}})();return loading}
   return{show(){active=true;load();kick()},hide(){active=false;if(raf)cancelAnimationFrame(raf);raf=0},
     rhythm(id){if(mode!=='el')root.querySelector('[data-hm="el"]').click();const sel=$('#hrsel');sel.value=id;sel.dispatchEvent(new Event('change',{bubbles:true}))},
-    setT(t){Tp=t;playing=false;$('#hplay').textContent='Putar';kick()},info:()=>EV&&{A:EV.A.map(e=>e.t),V:EV.V.map(e=>e.t)},ready:()=>loading};
+    setT(t){Tp=t;playing=false;$('#hplay').textContent='Putar';kick()},info:()=>EV&&{A:EV.A.map(e=>e.t),V:EV.V.map(e=>e.t),snd:sndList(EV),id:rid},ready:()=>loading};
 }
 /* ================= wiring ================= */
 const cfg1={list:RH,build:build1,render:s=>svgStrip(s),meas:meas1},cfg12={list:C12,build:build12,render:svg12,meas:meas12,cls:'wide'};
